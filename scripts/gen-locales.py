@@ -98,6 +98,16 @@ CMD = {
         ("Write the example vault the app carries into a new folder you pick, and open it",
          "把应用自带的示例知识库写进你选的新文件夹并打开"),
     ),
+    "export-html": (
+        ("Export note as HTML…", "导出笔记为 HTML…"),
+        ("One self-contained page with the note's images in it: open it in a browser to read, print or save as PDF",
+         "一个自带图片的独立网页：用浏览器打开即可阅读、打印或存成 PDF"),
+    ),
+    "copy-rich-text": (
+        ("Copy note as rich text", "复制笔记为富文本"),
+        ("The note's headings, lists, tables and formulas, ready to paste into a document or a mail",
+         "带着标题、列表、表格和公式，直接粘贴进文档或邮件"),
+    ),
     "new-note": (("New note", "新建笔记"), None),
     "open-note": (("Open note…", "打开笔记…"), None),
     "search": (("Search all notes", "全文搜索"), None),
@@ -2236,6 +2246,9 @@ add("app.", {
                            "for you to edit by hand",
                            "未配置 API Key，无法调研改进；已打开 VEMRY.md 供手动编辑"),
     "wroteFile": ("Wrote {path}", "已写入 {path}"),
+    "exported": ("Exported → {path}", "已导出 → {path}"),
+    "copiedRich": ("Copied as rich text", "已复制为富文本"),
+    "copyRichFailed": ("The clipboard did not take the rich text", "剪贴板没有接受这段富文本"),
     # A scaffold command whose file is already there opens it instead of failing
     "existsOpened": ("{path} already exists — opened it", "{path} 已存在，已打开"),
     "noReaderPageYet": ("No web page has been read yet — try clicking a citation in an AI answer",

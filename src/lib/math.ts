@@ -7,6 +7,22 @@
 import katex from "katex";
 import { stripAnchor } from "$lib/fields";
 
+/** What a formula is rendered as. In the app it is KaTeX's HTML, drawn with KaTeX's
+ *  stylesheet and fonts; a page that leaves the app (an exported note, rich text on the
+ *  clipboard) has neither, and takes MathML, which a browser draws by itself. */
+let mathOutput: "html" | "mathml" = "html";
+
+/** Run `render` with every formula coming out as MathML (see `mathOutput`); synchronous,
+ *  so nothing else renders in between. */
+export function withMathML<T>(render: () => T): T {
+  mathOutput = "mathml";
+  try {
+    return render();
+  } finally {
+    mathOutput = "html";
+  }
+}
+
 /** LaTeX → KaTeX HTML. The renderer's only third-party HTML injection point: called
  *  on recognised formula fragments alone, with trust:false forbidding dangerous
  *  commands such as \href; a syntax error renders as the source in the danger ink
@@ -15,7 +31,7 @@ import { stripAnchor } from "$lib/fields";
  *  An inline formula taller than a line of text is wrapped by fitLine. */
 export function renderMathHtml(tex: string, display: boolean): string {
   const src = tex.trim();
-  const key = (display ? "d" : "i") + src;
+  const key = (mathOutput === "mathml" ? "m" : "") + (display ? "d" : "i") + src;
   const seen = MATH_HTML.get(key);
   if (seen !== undefined) return seen;
   let html: string;
@@ -25,9 +41,9 @@ export function renderMathHtml(tex: string, display: boolean): string {
       throwOnError: false,
       errorColor: "var(--danger)",
       trust: false,
-      output: "html",
+      output: mathOutput,
     });
-    if (!display) html = fitLine(html);
+    if (!display && mathOutput === "html") html = fitLine(html);
   } catch {
     html = `<code>${src.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code>`;
   }

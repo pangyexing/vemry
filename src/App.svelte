@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t, tn, type MessageKey } from "$lib/i18n/i18n.svelte";
+  import { i18n, t, tn, type MessageKey } from "$lib/i18n/i18n.svelte";
   import { open as openDialog, save as saveDialog, confirm as confirmDialog } from "@tauri-apps/plugin-dialog";
   import { extractOutline } from "$lib/outline";
   import { api, emitBrowserbarResult, onAgentWindowAction, onAgentWindowClosed, onBrowserEvent, onBrowserbarAction, onCaptureAction, onInboxHomeFailed, onInboxItems, onInboxLanded, onMenuEvent, onQuitRequested, onReadingEvent, onScriptEvent, type BrowserbarResult, type ScriptInfo } from "$lib/api";
@@ -20,6 +20,7 @@
   import { reading } from "$lib/stores/reading.svelte";
   import { translate } from "$lib/stores/translate.svelte";
   import { toast } from "$lib/stores/toast.svelte";
+  import { copyNoteRich, notePageHtml } from "$lib/exportnote";
   import { waiting } from "$lib/stores/waiting.svelte";
   import { clipTarget } from "$lib/stores/clipTarget.svelte";
   import { prefs } from "$lib/stores/prefs.svelte";
@@ -1198,6 +1199,41 @@
     },
   });
   registerCommand({ id: "provenance-review-start", group: "note", ...needsPendingVault, run: () => void vault.reviewStart(null) });
+  // A note leaving the app (exportnote.ts): as one self-contained page, or as rich text on
+  // the clipboard. Both read the note from disk after a flush, so what leaves is what is saved.
+  async function noteForExport(): Promise<{ path: string; raw: string } | null> {
+    const path = vault.currentPath;
+    if (!path || !vault.currentIsNote) return null;
+    await vault.flushEditor?.();
+    return { path, raw: (await api.noteRead(path)).content };
+  }
+  registerCommand({
+    id: "export-html", group: "note", ...gate(() => vault.currentIsNote, "palette.why.note"),
+    run: async () => {
+      try {
+        const note = await noteForExport();
+        if (!note) return;
+        const title = vault.noteById.get(note.path)?.title || folderName(note.path).replace(/\.md$/i, "");
+        const lang = vault.noteById.get(note.path)?.lang ?? i18n.locale;
+        const saved = await api.exportSave(title, await notePageHtml(note.raw, note.path, title, lang));
+        if (saved) toast.push(t("app.exported", { path: saved }));
+      } catch (e) {
+        toast.push(String(e), "error");
+      }
+    },
+  });
+  registerCommand({
+    id: "copy-rich-text", group: "note", ...gate(() => vault.currentIsNote, "palette.why.note"),
+    run: async () => {
+      try {
+        const note = await noteForExport();
+        if (!note) return;
+        toast.push(t((await copyNoteRich(note.raw, note.path)) ? "app.copiedRich" : "app.copyRichFailed"));
+      } catch (e) {
+        toast.push(String(e), "error");
+      }
+    },
+  });
   registerCommand({
     id: "note-history", group: "note", ...gate(() => vault.currentIsNote, "palette.why.note"),
     run: () => {

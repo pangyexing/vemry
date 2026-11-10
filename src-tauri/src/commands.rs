@@ -865,6 +865,24 @@ pub fn path_delete(app: AppHandle, state: State<'_, AppState>, path: String) -> 
     Ok(())
 }
 
+/// Save an exported note where the user says: the save dialog is opened here, on the
+/// Rust side, and the text is written to the path it returns — so the one command that
+/// writes outside the vault never takes a path from a webview. `name` is only the
+/// suggested file name (sanitised; the user may change it in the dialog). Returns the
+/// path written, or None when the dialog was cancelled.
+#[tauri::command]
+pub async fn export_save(app: AppHandle, name: String, content: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let name = format!("{}.html", vemry_core::sanitize_filename(name.trim().trim_end_matches(".html")));
+    // An async command runs off the main thread, which is what a blocking dialog needs
+    let Some(picked) = app.dialog().file().set_file_name(&name).add_filter("HTML", &["html", "htm"]).blocking_save_file() else {
+        return Ok(None);
+    };
+    let path = picked.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&path, content).map_err(|e| e.to_string())?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
 /// Read a non-Markdown vault file as UTF-8 text (errors on binary/oversized —
 /// the frontend then falls back to `file_open_system`).
 #[tauri::command]

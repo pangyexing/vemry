@@ -1324,6 +1324,23 @@ in all of them and the palette.
 - **Typography.** Only weights 400, 500 and 600 — the CJK system face has no others, and an
   off-scale weight makes a mixed line uneven (`src/app.css`).
 
+### A note leaving the app
+
+Two commands take a note out (`src/lib/exportnote.ts`): *Export note as HTML…* and *Copy
+note as rich text*. Both render the note with the app's own renderer and then make the
+result stand without the app: embeds are written out one level deep (an embedded block as
+a quotation under its note's name, an embedded image as an image), the note's images are
+embedded as data URLs, formulas are rendered as MathML instead of KaTeX's HTML (a page
+outside the app has neither its stylesheet nor its fonts), headings become real headings,
+and what only the app can follow — wikilinks, copy buttons — is reduced to its words. The
+exported page carries the app's rules for rendered Markdown, read out of the live
+stylesheet in the light palette, so those rules keep one home. Both read the note from
+disk after a flush: what leaves is what is saved.
+
+`export_save` is the one command that writes outside the vault, and it takes no path from
+a webview: the save dialog is opened on the Rust side and the text is written where it
+returns. PDF is not a format of its own here — the page is what a browser prints.
+
 ### Attachments and remote images in a note
 
 A note's pasted and dropped files live in its bucket (see the clipboard paste under "Key

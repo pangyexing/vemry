@@ -1,11 +1,12 @@
 // The "onboarding" probe: what a first launch meets. The welcome page's way into the
 // example vault, a vault created from a template (its starter note, its block types, the
 // methods the research panel leads with), the chat's model setup when nothing can be sent
-// to, a rename in the file tree taking its links along, and the Today view with the rail's
-// counts of what waits. Everything is written into
+// to, a rename in the file tree taking its links along, the Today view with the rail's
+// counts of what waits, a note exported as a page, and the appearance setting. Everything is written into
 // scratch folders, and the user's own vault is reopened at the end. On a profile that has
 // no vault yet (a fresh config directory) the welcome page itself is part of the pass.
 import { api } from "$lib/api";
+import { copyNoteRich, notePageHtml } from "$lib/exportnote";
 import { t } from "$lib/i18n/i18n.svelte";
 import { prefs } from "$lib/stores/prefs.svelte";
 import { vault } from "$lib/stores/vault.svelte";
@@ -99,6 +100,25 @@ export async function runMain() {
     await vault.openView("review");
     p.check("the Review view opens on a card", await p.until(() => !!q(".view .card")));
     await p.shot("onboarding-review");
+  });
+
+  await p.step("a note leaves the app as one self-contained page", async () => {
+    // The chapter has formulas, a table of notation and embeds of the source's blocks
+    const path = "papers/vaswani-2017/chapters/01 Scaled dot-product attention.md";
+    const raw = (await api.noteRead(path)).content;
+    const page = await notePageHtml(raw, path, "Scaled dot-product attention", "en");
+    const body = page.slice(page.indexOf("<body>"));
+    p.check("its heading is a real heading", /<h1[ >]/.test(body));
+    p.check("its formulas are MathML", body.includes("<math") && !body.includes("katex-html"));
+    p.check("nothing in it needs the app", !body.includes("data-asset") && !body.includes("data-url") && !body.includes("md-copy") && !body.includes("data-wiki"));
+    // The chapter embeds four passages of the paper: each is written out under the paper's name
+    p.check("an embedded passage is quoted in full", body.includes("We compute the dot products of the query") && !body.includes("⧉"), (body.match(/<blockquote/g) ?? []).length);
+    p.check("it carries the app's rules for rendered Markdown", page.includes(".md-body") && page.includes("--accent:"));
+    p.check("and none of the dark palette", !page.includes("prefers-color-scheme"));
+    // Kept beside the notes for a look: a file that is not Markdown is no note
+    await api.fileWrite("exported.html", page);
+    p.log(`exported ${page.length} chars to ${vault.root}/exported.html`);
+    p.log(`rich text on the clipboard: ${await copyNoteRich(raw, path)}`);
   });
 
   await p.step("the appearance setting turns every page light or dark", async () => {

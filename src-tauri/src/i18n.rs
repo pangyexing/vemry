@@ -214,6 +214,8 @@ mod tests {
         "menu.helpGithub",
         "cmd.new-note.title",
         "cmd.open-note.title",
+        "cmd.export-html.title",
+        "cmd.copy-rich-text.title",
         "cmd.create-vault.title",
         "cmd.open-vault.title",
         "cmd.switch-vault.title",

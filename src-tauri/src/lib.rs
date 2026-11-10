@@ -368,6 +368,7 @@ pub fn run() {
             commands::privacy_rule_remove,
             commands::graph_get,
             commands::waiting_counts,
+            commands::export_save,
             commands::scripts_list,
             commands::scripts_reload,
             commands::script_set_enabled,

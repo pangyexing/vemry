@@ -1350,6 +1350,9 @@ export const api = {
   clipboardReadText: () => invoke<string | null>("clipboard_read_text"),
   clipboardCopyImage: (path: string) => invoke<void>("clipboard_copy_image", { path }),
   fileWrite: (path: string, content: string) => invoke<void>("file_write", { path, content }),
+  /** Save an exported note: Rust opens the save dialog and writes `content` where the user
+   *  says (`name` is the suggested file name). The path written, or null when cancelled. */
+  exportSave: (name: string, content: string) => invoke<string | null>("export_save", { name, content }),
   /** The three counts of what is waiting today (the activity bar's badges, the Today view's head). */
   waitingCounts: () => invoke<Waiting>("waiting_counts"),
   pathRename: (from: string, to: string) => invoke<Renamed>("path_rename", { from, to }),

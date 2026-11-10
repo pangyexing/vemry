@@ -72,7 +72,10 @@ one menu that narrows as you type. ⌘P opens the command palette, where each of
 app's eighty-odd commands, and every command your scripts add, can be found by name,
 typed in the interface's language or in English. Rich text copied from the web pastes
 in as clean Markdown; however you write it, what is saved is always standard
-Markdown.
+Markdown. And a note leaves as easily as it was written: *Export note as HTML…* makes
+one self-contained page with its images, formulas and embedded passages, which any
+browser prints or saves as PDF, and *Copy note as rich text* puts it on the clipboard
+for a document or a mail.
 
 | Key | Does |
 |---|---|
