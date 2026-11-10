@@ -76,7 +76,41 @@ function mergeLines(oldLine: string, newLine: string): ProseSeg[] | null {
   while (j < m) push(b[j++], "add");
   const words = a.filter(word).length + b.filter(word).length;
   if (words === 0 || (2 * shared) / words < SIMILAR) return null;
-  return segs;
+  return regroup(segs);
+}
+
+/** A phrase replaced by another comes out of the table interleaved, because the spaces
+ *  between the words are common to both: "a few" → "two or three" as a̶ two f̶e̶w̶ or three,
+ *  which nobody can read. A run of changes with nothing but whitespace between them is one
+ *  change: what went, whole, then what came, whole. */
+function regroup(segs: ProseSeg[]): ProseSeg[] {
+  const out: ProseSeg[] = [];
+  let i = 0;
+  while (i < segs.length) {
+    if (!segs[i].mark) {
+      out.push(segs[i++]);
+      continue;
+    }
+    // The run: marked segments, and whitespace-only common ones that another marked segment follows
+    let end = i;
+    for (let k = i; k < segs.length; k++) {
+      if (segs[k].mark) end = k;
+      else if (segs[k].text.trim() !== "") break;
+    }
+    let gone = "";
+    let came = "";
+    for (let k = i; k <= end; k++) {
+      if (segs[k].mark !== "add") gone += segs[k].text;
+      if (segs[k].mark !== "del") came += segs[k].text;
+    }
+    // Whitespace alone is not a change worth a mark of its own side
+    if (gone.trim() !== "") out.push({ text: gone, mark: "del" });
+    else came = gone + came.slice(gone.length);
+    if (came.trim() !== "") out.push({ text: came, mark: "add" });
+    else if (gone.trim() === "") out.push({ text: came });
+    i = end + 1;
+  }
+  return out;
 }
 
 /** A unified diff as lines to read. Text before the first hunk (the file header) is dropped. */
