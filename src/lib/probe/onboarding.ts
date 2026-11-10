@@ -6,7 +6,7 @@
 // scratch folders, and the user's own vault is reopened at the end. On a profile that has
 // no vault yet (a fresh config directory) the welcome page itself is part of the pass.
 import { api } from "$lib/api";
-import { copyNoteRich, notePageHtml } from "$lib/exportnote";
+import { noteBodyHtml, notePageHtml } from "$lib/exportnote";
 import { t } from "$lib/i18n/i18n.svelte";
 import { prefs } from "$lib/stores/prefs.svelte";
 import { vault } from "$lib/stores/vault.svelte";
@@ -118,7 +118,9 @@ export async function runMain() {
     // Kept beside the notes for a look: a file that is not Markdown is no note
     await api.fileWrite("exported.html", page);
     p.log(`exported ${page.length} chars to ${vault.root}/exported.html`);
-    p.log(`rich text on the clipboard: ${await copyNoteRich(raw, path)}`);
+    // The rich-text copy is the same body, checked here without the copy itself: a probe leaves the clipboard alone
+    const rich = await noteBodyHtml(raw, path);
+    p.check("the rich text is the same rendering, without a page around it", rich.includes("<h1") && !rich.includes("<style") && body.includes(rich.slice(0, 200)));
   });
 
   await p.step("the appearance setting turns every page light or dark", async () => {
