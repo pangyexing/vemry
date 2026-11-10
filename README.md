@@ -121,6 +121,12 @@ Papers are easier still: paste an arXiv link and every section, equation, figure
 table becomes a block you can cite on its own. On macOS, the built-in browser also
 blocks ads and trackers.
 
+A reference library comes in the same way. *Import references from BibTeX…* turns each
+entry of a `.bib` file, which is what every reference manager exports, into a note under
+`references/` with the record in its frontmatter; *Export sources as BibTeX…* writes
+every source in the vault back out, the pages you clipped and the papers you studied
+among them.
+
 ### Understand it chapter by chapter
 
 To read a paper, pick *Study a paper* and paste the link, or drop in a PDF. The source
@@ -329,8 +335,7 @@ vemry account with hosted AI credit, and an interface in English, Chinese,
 Japanese, Korean, French, German and Spanish.
 
 Next, in the order the study loop needs them: PDF annotation that lands in the
-source note, reference management on source notes (DOI, BibTeX export), and reading
-across papers (one claim, every source that bears on it). After that: semantic
+source note, and reading across papers (one claim, every source that bears on it). After that: semantic
 retrieval, installable extensions and themes, and split-pane browsing in the main
 window. The seam each one grows from is listed in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

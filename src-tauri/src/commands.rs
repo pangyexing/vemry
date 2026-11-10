@@ -879,15 +879,102 @@ pub fn mcp_config(state: State<'_, AppState>) -> Result<String, String> {
 /// path written, or None when the dialog was cancelled.
 #[tauri::command]
 pub async fn export_save(app: AppHandle, name: String, content: String) -> Result<Option<String>, String> {
+    save_text_as(&app, &name, "HTML", "html", &content)
+}
+
+/// Ask where to save and write `content` there: `name` is the suggested file name
+/// without its extension (sanitised; the user may change it in the dialog). Only an
+/// async command may call this — it runs off the main thread, which is what a blocking
+/// dialog needs. The path written, or None when the dialog was cancelled.
+fn save_text_as(app: &AppHandle, name: &str, kind: &str, ext: &str, content: &str) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
-    let name = format!("{}.html", vemry_core::sanitize_filename(name.trim().trim_end_matches(".html")));
-    // An async command runs off the main thread, which is what a blocking dialog needs
-    let Some(picked) = app.dialog().file().set_file_name(&name).add_filter("HTML", &["html", "htm"]).blocking_save_file() else {
+    let name = format!("{}.{ext}", vemry_core::sanitize_filename(name.trim()));
+    let Some(picked) = app.dialog().file().set_file_name(&name).add_filter(kind, &[ext]).blocking_save_file() else {
         return Ok(None);
     };
     let path = picked.into_path().map_err(|e| e.to_string())?;
     std::fs::write(&path, content).map_err(|e| e.to_string())?;
     Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+/// What a BibTeX import wrote: the reference notes created, and how many entries were
+/// left alone because a note of that cite key was already in `references/`.
+#[derive(Serialize)]
+pub struct BibImported {
+    pub created: Vec<String>,
+    pub skipped: usize,
+}
+
+/// Import a `.bib` file the user picks (the dialog is opened here, as for an export):
+/// one note per entry under `references/`, named by its cite key, its frontmatter the
+/// record (vemry-core's bibtex.rs). An entry whose note already exists is skipped —
+/// importing a library again never overwrites what was written on a reference since.
+/// The user's own act, not an AI write: no gate, and each note is new. None when the
+/// dialog was cancelled.
+#[tauri::command]
+pub async fn bibtex_import(app: AppHandle, state: State<'_, AppState>) -> Result<Option<BibImported>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let Some(picked) = app.dialog().file().add_filter("BibTeX", &["bib", "bibtex"]).blocking_pick_file() else {
+        return Ok(None);
+    };
+    let text = std::fs::read_to_string(picked.into_path().map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let entries = vemry_core::bibtex::parse_bibtex(&text);
+    let (imported, note_count) = with_vault_mut(&state, |v| Ok((import_references(v, &entries)?, v.index().note_count())))?;
+    if !imported.created.is_empty() {
+        broadcast(&app, &VaultEvent::IndexReady { note_count });
+    }
+    Ok(Some(imported))
+}
+
+/// Write one reference note per entry under `references/`, skipping an entry whose
+/// note is already there.
+fn import_references(v: &mut Vault, entries: &[vemry_core::bibtex::BibEntry]) -> Result<BibImported, String> {
+    let (mut created, mut skipped) = (Vec::new(), 0usize);
+    for entry in entries {
+        let (stem, note) = vemry_core::bibtex::reference_note(entry);
+        let id = v.note_id(&format!("{}/{stem}", vemry_core::bibtex::REFERENCES_DIR)).map_err(crate::i18n::err)?;
+        if v.index().contains(&id) || v.abs_path(&id).exists() {
+            skipped += 1;
+            continue;
+        }
+        v.write_note(&id, &note).map_err(crate::i18n::err)?;
+        created.push(id.to_string());
+    }
+    Ok(BibImported { created, skipped })
+}
+
+/// Every note of the vault that is a source, as the entry it stands for.
+fn source_entries(v: &Vault) -> Vec<vemry_core::bibtex::BibEntry> {
+    v.index()
+        .summaries()
+        .into_iter()
+        .filter_map(|s| {
+            let raw = v.read_note(&s.id).ok()?;
+            vemry_core::bibtex::entry_of_note(&s.title, &vemry_core::parser::parse_note(&raw).frontmatter.extra)
+        })
+        .collect()
+}
+
+/// What a BibTeX export wrote: how many entries, and where (None when there was
+/// nothing to export, or the save dialog was cancelled).
+#[derive(Serialize)]
+pub struct BibExported {
+    pub count: usize,
+    pub path: Option<String>,
+}
+
+/// Export the vault's sources as a `.bib` file: every note whose frontmatter makes it
+/// one (a `citekey`, a `doi` or a `source` — imported references, papers under study,
+/// clipped pages), read off the notes as they are on disk. The user's own export of
+/// their own vault, so private notes are included like any other.
+#[tauri::command]
+pub async fn bibtex_export(app: AppHandle, state: State<'_, AppState>) -> Result<BibExported, String> {
+    let (entries, name) = with_vault(&state, |v| Ok((source_entries(v), vault_name(v.root()))))?;
+    if entries.is_empty() {
+        return Ok(BibExported { count: 0, path: None });
+    }
+    let path = save_text_as(&app, &name, "BibTeX", "bib", &vemry_core::bibtex::format_bibtex(&entries))?;
+    Ok(BibExported { count: entries.len(), path })
 }
 
 /// Read a non-Markdown vault file as UTF-8 text (errors on binary/oversized —
@@ -2872,6 +2959,32 @@ pub fn privacy_rule_remove(app: AppHandle, state: State<'_, AppState>, line: Str
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_library_is_imported_once_and_the_vaults_sources_are_exported() {
+        let dir = std::env::temp_dir().join(format!("vemry-bib-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("clips")).unwrap();
+        std::fs::write(dir.join("clips/Page.md"), "---\ntitle: A Page\nsource: https://example.org/page\n---\n\ntext\n").unwrap();
+        std::fs::write(dir.join("Journal.md"), "# Journal\n").unwrap();
+        let mut vault = vemry_core::Vault::open(&dir).unwrap();
+        let entries = vemry_core::bibtex::parse_bibtex("@article{k1, title={One}, author={Doe, Jane}, year={2020}, journal={J}}\n@book{k2, title={Two}}\n");
+        let first = super::import_references(&mut vault, &entries).unwrap();
+        assert_eq!(first.created, ["references/k1.md", "references/k2.md"]);
+        assert_eq!(first.skipped, 0);
+        // a reference edited since is the user's: importing the library again leaves it alone
+        std::fs::write(dir.join("references/k1.md"), "mine now\n").unwrap();
+        let again = super::import_references(&mut vault, &entries).unwrap();
+        assert!(again.created.is_empty());
+        assert_eq!(again.skipped, 2);
+        assert_eq!(std::fs::read_to_string(dir.join("references/k1.md")).unwrap(), "mine now\n");
+        // the clipped page and the one reference still carrying its record are sources; the journal is not
+        vault.rescan().unwrap();
+        let mut keys: Vec<String> = super::source_entries(&vault).into_iter().map(|e| e.key).collect();
+        keys.sort();
+        assert_eq!(keys, ["k2", "page"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     #[test]
     fn a_template_installs_its_block_types_and_names_what_the_interface_names() {
         use super::VaultTemplate as T;

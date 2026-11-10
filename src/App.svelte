@@ -1248,6 +1248,34 @@
       }
     },
   });
+  // A reference library in and out as BibTeX (vemry-core's bibtex.rs): both dialogs are
+  // Rust's, so neither command hands a path across the bridge
+  registerCommand({
+    id: "import-bibtex", group: "research", ...needsVault,
+    run: async () => {
+      const done = await vault.importReferences();
+      if (!done) return;
+      if (!done.created.length && !done.skipped) {
+        toast.push(t("app.bibNothing"), "error");
+        return;
+      }
+      const skipped = done.skipped ? ` · ${t("app.bibSkipped", { n: done.skipped })}` : "";
+      toast.push(tn("app.bibImported", done.created.length) + skipped);
+      if (done.created.length) await vault.openNote(done.created[0]);
+    },
+  });
+  registerCommand({
+    id: "export-bibtex", group: "research", ...needsVault,
+    run: async () => {
+      try {
+        const done = await api.bibtexExport();
+        if (done.count === 0) toast.push(t("app.bibNoSources"));
+        else if (done.path) toast.push(tn("app.bibExported", done.count, { path: done.path }));
+      } catch (e) {
+        toast.push(String(e), "error");
+      }
+    },
+  });
   registerCommand({
     id: "note-history", group: "note", ...gate(() => vault.currentIsNote, "palette.why.note"),
     run: () => {

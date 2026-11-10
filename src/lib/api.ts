@@ -1350,6 +1350,13 @@ export const api = {
   clipboardReadText: () => invoke<string | null>("clipboard_read_text"),
   clipboardCopyImage: (path: string) => invoke<void>("clipboard_copy_image", { path }),
   fileWrite: (path: string, content: string) => invoke<void>("file_write", { path, content }),
+  /** Import a `.bib` file the user picks (Rust opens the dialog): one reference note per
+   *  entry under references/. `created` are the new notes, `skipped` the entries whose note
+   *  was already there. Null when the dialog was cancelled. */
+  bibtexImport: () => invoke<{ created: string[]; skipped: number } | null>("bibtex_import"),
+  /** Export every note that is a source (a citekey, a doi or a source in its frontmatter) as
+   *  one `.bib` file. `path` is null when there was nothing to export or the dialog was cancelled. */
+  bibtexExport: () => invoke<{ count: number; path: string | null }>("bibtex_export"),
   /** The `mcpServers` entry that starts the read-only MCP server for the open vault (JSON text). */
   mcpConfig: () => invoke<string>("mcp_config"),
   /** Save an exported note: Rust opens the save dialog and writes `content` where the user

@@ -7,6 +7,7 @@
 
 pub mod attach_migrate;
 pub mod audit;
+pub mod bibtex;
 pub mod block;
 pub mod blockid;
 pub mod blocktimes;

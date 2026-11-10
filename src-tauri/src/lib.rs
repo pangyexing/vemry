@@ -382,6 +382,8 @@ pub fn run() {
             commands::waiting_counts,
             commands::export_save,
             commands::mcp_config,
+            commands::bibtex_import,
+            commands::bibtex_export,
             commands::scripts_list,
             commands::scripts_reload,
             commands::script_set_enabled,

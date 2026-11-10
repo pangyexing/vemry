@@ -1359,6 +1359,25 @@ in all of them and the palette.
 - **Typography.** Only weights 400, 500 and 600 — the CJK system face has no others, and an
   off-scale weight makes a mixed line uneven (`src/app.css`).
 
+### References in and out
+
+A reference library is notes. `vemry-core/src/bibtex.rs` is the whole of it, pure text in
+and out: `parse_bibtex` reads a `.bib` file forgivingly (`@string` expanded, `#` joined,
+LaTeX accents turned into the characters they stand for, an entry that breaks off not
+taking the next one with it), `reference_note` makes an entry a note under `references/`
+named by its cite key, and `entry_of_note` reads a note back as an entry. The frontmatter
+is the record — `citekey`, `authors`, `year`, `venue`, `doi`, `source`, `type`, and any
+other BibTeX field under its own name — so what is edited in the note is what is
+exported, and nothing of an entry is kept anywhere else. A note is a source when it
+carries a `citekey`, a `doi` or a `source`: an imported reference, a paper under study, a
+clipped page (which exports as `@misc` with the day it was clipped).
+
+*Import references from BibTeX…* skips an entry whose note is already there, so importing
+a library again never overwrites what was written on a reference since; the notes it
+creates are one undoable step. Both commands open their dialog on the Rust side. A DOI is
+kept as written and spelled out as its `https://doi.org/` address: it is never looked up,
+which would be a network exit.
+
 ### A note leaving the app
 
 Two commands take a note out (`src/lib/exportnote.ts`): *Export note as HTML…* and *Copy
@@ -1679,7 +1698,6 @@ The study loop's own next steps come first (the README's "next", in its order):
 | Future capability | The seam today |
 |---|---|
 | PDF annotation that lands in the source note | `PdfViewer` exposes page numbers and jump-to-page; `import_page` writes a source note whose blocks carry ids, so an annotation is a block reference plus a page number; translation's PDF alignment is the text-to-page map |
-| Reference management on source notes (DOI, BibTeX export) | a source note's frontmatter carries `source` and the clipper's provenance; the session source table is the per-session list; an exporter is a query over notes with those fields |
 | Reading across papers (one claim, every source that bears on it) | claims and evidence are indexed blocks with `supports:` edges; `query_blocks({kind: claim})` plus the link graph is the join, and `![[embed]]` is the rendering |
 
 Then the rest:

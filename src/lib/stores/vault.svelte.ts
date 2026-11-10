@@ -1686,6 +1686,23 @@ class VaultStore {
     }
   }
 
+  /** Import references from a `.bib` file the user picks (the dialog is Rust's): one note
+   *  per entry under references/. The new notes are one undoable step, like any import.
+   *  Null when the dialog was cancelled; a failure lands in `error` and reads as cancelled. */
+  async importReferences(): Promise<{ created: string[]; skipped: number } | null> {
+    try {
+      const done = await api.bibtexImport();
+      if (done?.created.length) {
+        this.recordOp({ kind: "create", paths: done.created });
+        await this.refreshNotes();
+      }
+      return done;
+    } catch (e) {
+      this.error = String(e);
+      return null;
+    }
+  }
+
   /** The native side handles real files (Finder copies — fs copy, original
    *  names, any size) and raw image bytes (screenshots); `files` from the DOM
    *  paste event is the fallback for platforms without a native reader. */
