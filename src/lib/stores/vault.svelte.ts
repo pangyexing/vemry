@@ -720,6 +720,19 @@ class VaultStore {
     await this.enterVault(() => api.vaultCreate(path, name));
   }
 
+  /** Create the example vault the app carries at `path` (the same acceptance rule as a new
+   *  vault) and enter it like any other. Returns the note that walks through it, or null
+   *  when the vault was not entered (the reason is in `error`). */
+  async createExampleVault(path: string): Promise<string | null> {
+    let start: string | null = null;
+    await this.enterVault(async () => {
+      const made = await api.vaultCreateExample(path);
+      start = made.start_note;
+      return made.vault;
+    });
+    return this.root && !this.error ? start : null;
+  }
+
   /** Rename a vault, the open one or a recent one (empty = its folder's name). Throws for
    *  the caller to report. */
   async renameVault(path: string, name: string) {

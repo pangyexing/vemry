@@ -178,8 +178,9 @@ with no filesystem, no network and no processes.
      then *Run anyway*.
    - Linux with WebKitGTK 4.1, such as Ubuntu 22.04 or later. Make the AppImage
      executable before its first run: `chmod +x vemry_*.AppImage`.
-2. **Open the example vault.** Clone this repo, then ⌘P → *Open another vault…* →
-   `examples/demo-vault`. It is one learner's week in September 2026, the same story
+2. **Open the example vault.** On the welcome page choose *Open the example vault*
+   (or ⌘P → *Open the example vault…*) and pick a folder for it: the app carries the
+   files, so there is nothing to clone. It is one learner's week in September 2026, the same story
    the website tells: a paper read in chapters, with two experiments you can run and
    the cards a checked retelling left; a project with its tasks; a research thread
    with its claims and evidence; a page clipped from the web and a handout to read

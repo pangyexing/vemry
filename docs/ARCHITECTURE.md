@@ -1497,6 +1497,14 @@ walks nothing); the answer creates `.vemry/`, Cancel leaves nothing behind. The 
 that act on a vault by path (`vault_rename`, `vault_show_folder`) accept only the open vault
 or a recent one, so none can reach, or mark, an arbitrary folder.
 
+**The example vault travels inside the app.** `src-tauri/build.rs` compiles every file of
+`examples/demo-vault` into the binary — minus the state the app itself writes into a vault,
+the same list `.gitignore` keeps out of the repository — and `vault_create_example` writes
+them into a folder the user picks, under the acceptance rule of `vault_create` (a path that
+does not exist or an empty folder), then opens it. A first launch can see the app at work
+without a clone, an account or the network, and the copy is an ordinary vault from then
+on.
+
 ## Internationalisation
 
 **One generator, two complete catalogs, five overlays.** `scripts/gen-locales.py` holds

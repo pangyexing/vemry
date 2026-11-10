@@ -6,6 +6,7 @@ mod capture_window;
 mod commands;
 mod config_store;
 mod consents;
+mod example_vault;
 mod feedback;
 mod i18n;
 mod imagesize;
@@ -221,6 +222,7 @@ pub fn run() {
             commands::vault_inspect,
             commands::vault_open,
             commands::vault_create,
+            commands::vault_create_example,
             commands::vault_rename,
             commands::vault_show_folder,
             commands::vault_recent,

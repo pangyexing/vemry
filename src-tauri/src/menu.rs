@@ -140,6 +140,7 @@ mod imp {
             .item(&item(app, lang, "create-vault", &cmd("create-vault"))?)
             .item(&item(app, lang, "open-vault", &cmd("open-vault"))?)
             .item(&item(app, lang, "switch-vault", &cmd("switch-vault"))?)
+            .item(&item(app, lang, "open-example-vault", &cmd("open-example-vault"))?)
             .build()?;
 
         let edit = SubmenuBuilder::new(app, i18n::t(lang, "menu.edit"))

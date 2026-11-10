@@ -1245,6 +1245,8 @@ export const api = {
    *  folder's name); without it, a folder that is not a vault yet is refused unread. */
   vaultOpen: (path: string, name?: string) => invoke<VaultInfo>("vault_open", { path, name }),
   vaultCreate: (path: string, name: string) => invoke<VaultInfo>("vault_create", { path, name }),
+  /** Write the example vault the app carries into a new or empty folder and open it. */
+  vaultCreateExample: (path: string) => invoke<{ vault: VaultInfo; start_note: string }>("vault_create_example", { path }),
   /** Rename a vault — the open one or one on the recent list, without opening it (empty =
    *  its folder's name); returns the name it is now shown by. */
   vaultRename: (path: string, name: string) => invoke<string>("vault_rename", { path, name }),

@@ -553,6 +553,16 @@
     if (name !== null) await vault.createVault(target, name);
   }
 
+  /** Open the example vault: the app carries its files, and this writes them into a new folder
+   *  the user picks (the same save dialog as a new vault — a folder with data in it is
+   *  refused), then opens the note that walks through it. */
+  async function exampleVaultFlow() {
+    const target = await saveDialog({ title: t("cmd.open-example-vault.title"), defaultPath: t("app.exampleVaultDefaultName") });
+    if (typeof target !== "string") return;
+    const start = await vault.createExampleVault(target);
+    if (start) await vault.openFile(start);
+  }
+
   async function renameVaultFlow() {
     if (!vault.root) return;
     const name = await vaultDialog.ask("rename", vault.root, vault.name);
@@ -589,6 +599,7 @@
   });
   registerCommand({ id: "rename-vault", group: "vault", ...needsVault, run: renameVaultFlow });
   registerCommand({ id: "manage-vaults", group: "vault", run: () => { vaultManager.open = true; } });
+  registerCommand({ id: "open-example-vault", group: "vault", run: exampleVaultFlow });
   registerCommand({
     id: "new-note", hotkey: k("Mod+N"), group: "note", ...needsVault,
     run: () => { paletteMode = "new-note"; },
@@ -1506,6 +1517,9 @@
         <button class="open-btn" onclick={pickVault}>{t("app.openVaultFolder")}</button>
         <button class="open-btn ghost" onclick={createVaultFlow}>{t("cmd.create-vault.title")}</button>
       </div>
+      <!-- A first launch has no folder of notes to point at: the example is the way to see the
+        app at work before trusting it with one -->
+      <button class="example-link" onclick={exampleVaultFlow}>{t("app.exampleVaultLink")}</button>
       <p class="welcome-hint">{t("app.captureAnywhere", { key: hotkeyLabel(prefs.captureHotkey) })}</p>
       {#if vault.recent.length}
         <div class="recent">
@@ -1736,6 +1750,15 @@
   .welcome-hint {
     color: var(--fg-muted);
     font-size: var(--fs-xs);
+  }
+  /* The third way in, quieter than the two buttons: a line of text in the accent */
+  .example-link {
+    color: var(--accent);
+    font-size: var(--fs-sm);
+  }
+  .example-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   /* Text on the accent is the page ground, not white: the dark theme's accent is light, and
     white on it falls to 2.6:1. Hover moves the fill toward the ink, which deepens the

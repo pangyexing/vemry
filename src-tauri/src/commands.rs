@@ -322,18 +322,45 @@ fn dir_effectively_empty(dir: &std::path::Path) -> bool {
 #[tauri::command]
 pub fn vault_create(app: AppHandle, state: State<'_, AppState>, path: String, name: String) -> Result<VaultInfo, String> {
     let p = std::path::Path::new(&path);
+    new_vault_dir(p)?;
+    std::fs::create_dir_all(p.join(".vemry")).map_err(|e| e.to_string())?;
+    // The emptiness check guarantees this overwrites no existing VEMRY.md (its name is neither hidden nor clutter)
+    std::fs::write(p.join("VEMRY.md"), memory_template(&app)).map_err(|e| e.to_string())?;
+    vault_open(app, state, path, Some(name))
+}
+
+/// What "create" accepts as a place for a new vault: a path that does not exist
+/// yet, or a folder holding nothing but hidden or system clutter.
+fn new_vault_dir(p: &std::path::Path) -> Result<(), String> {
     if p.exists() {
         if !p.is_dir() {
-            return Err(crate::i18n::tf(crate::i18n::current(), "ipc.fileExists", &[("path", &path)]));
+            return Err(crate::i18n::tf(crate::i18n::current(), "ipc.fileExists", &[("path", &p.to_string_lossy())]));
         }
         if !dir_effectively_empty(p) {
             return Err(crate::i18n::t(crate::i18n::current(), "ipc.dirNotEmpty"));
         }
     }
-    std::fs::create_dir_all(p.join(".vemry")).map_err(|e| e.to_string())?;
-    // The emptiness check guarantees this overwrites no existing VEMRY.md (its name is neither hidden nor clutter)
-    std::fs::write(p.join("VEMRY.md"), memory_template(&app)).map_err(|e| e.to_string())?;
-    vault_open(app, state, path, Some(name))
+    Ok(())
+}
+
+/// Create the example vault at `path` and open it: the files the app carries
+/// (example_vault.rs) written into a new or empty folder — the same acceptance rule
+/// as `vault_create`, so the example can never land over someone's notes — then the
+/// ordinary opening path, under the folder's own name.
+#[tauri::command]
+pub fn vault_create_example(app: AppHandle, state: State<'_, AppState>, path: String) -> Result<ExampleVault, String> {
+    let p = std::path::Path::new(&path);
+    new_vault_dir(p)?;
+    crate::example_vault::write_to(p).map_err(|e| e.to_string())?;
+    let vault = vault_open(app, state, path, Some(String::new()))?;
+    Ok(ExampleVault { vault, start_note: crate::example_vault::START_NOTE.into() })
+}
+
+/// The example vault as opened, and the note that walks through it.
+#[derive(Serialize)]
+pub struct ExampleVault {
+    pub vault: VaultInfo,
+    pub start_note: String,
 }
 
 /// Give a vault a name (empty = its folder's) — the open one or one on the recent
