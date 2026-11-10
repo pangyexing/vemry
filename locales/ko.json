@@ -1233,6 +1233,7 @@
   "reviewView.grade.easy": "쉬움",
   "reviewView.grade.good": "좋음",
   "reviewView.grade.hard": "어려움",
+  "reviewView.kept": "첫 시도에 떠올린 카드: {kept}/{total}",
   "reviewView.newCard": "새 카드",
   "reviewView.nextDue": "다음 카드 복습일 {date}",
   "reviewView.noAnswer": "(아직 답이 없어요)",

@@ -1247,6 +1247,7 @@
   "reviewView.grade.easy": "Fácil",
   "reviewView.grade.good": "Bien",
   "reviewView.grade.hard": "Difícil",
+  "reviewView.kept": "Recordadas a la primera: {kept} de {total}",
   "reviewView.newCard": "nueva",
   "reviewView.nextDue": "próxima tarjeta: {date}",
   "reviewView.noAnswer": "(aún no hay respuesta escrita)",

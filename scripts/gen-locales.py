@@ -1022,6 +1022,7 @@ add("reviewView.", {
                " ——首行是问题，下面的引用行是答案——或者让 AI 从一篇笔记生成卡片。"),
     "noMatch": ("No cards match “{query}”.", "没有匹配「{query}」的卡片。"),
     "allDone": ("All caught up", "今天的都复习完了"),
+    "kept": ("Recalled on the first try: {kept} of {total}", "第一次就想起来的：{kept}/{total}"),
     "nextDue": ("next card due {date}", "下一张 {date} 到期"),
     "studyAhead": ("Study ahead", "提前复习"),
     "aheadHint": ("studying ahead — not due yet", "提前复习——尚未到期"),

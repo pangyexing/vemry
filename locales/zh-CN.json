@@ -1247,6 +1247,7 @@
   "reviewView.grade.easy": "轻松",
   "reviewView.grade.good": "记得",
   "reviewView.grade.hard": "困难",
+  "reviewView.kept": "第一次就想起来的：{kept}/{total}",
   "reviewView.newCard": "新卡",
   "reviewView.nextDue": "下一张 {date} 到期",
   "reviewView.noAnswer": "（还没写答案）",

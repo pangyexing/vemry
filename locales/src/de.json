@@ -1240,6 +1240,7 @@
   "reviewView.grade.easy": "Leicht",
   "reviewView.grade.good": "Gut",
   "reviewView.grade.hard": "Schwer",
+  "reviewView.kept": "Beim ersten Versuch gewusst: {kept} von {total}",
   "reviewView.newCard": "neu",
   "reviewView.nextDue": "nächste Karte fällig: {date}",
   "reviewView.noAnswer": "(noch keine Antwort geschrieben)",

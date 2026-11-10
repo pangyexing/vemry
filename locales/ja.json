@@ -1233,6 +1233,7 @@
   "reviewView.grade.easy": "簡単",
   "reviewView.grade.good": "正解",
   "reviewView.grade.hard": "難しい",
+  "reviewView.kept": "1 回目で思い出せたカード：{kept}/{total}",
   "reviewView.newCard": "新規",
   "reviewView.nextDue": "次のカードの期日：{date}",
   "reviewView.noAnswer": "（まだ答えがありません）",

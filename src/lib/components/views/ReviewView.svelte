@@ -8,6 +8,7 @@
   import { fuzzyKeep } from "$lib/commands/registry";
   import { CARD_TAG, cardKey, GRADES, gradeCard, isCardHit, isDue, parseCard, rekey, schedule, type Card, type Grade } from "$lib/views/cards";
   import { chipDate, localDate } from "$lib/views/tasks";
+  import { i18n } from "$lib/i18n/i18n.svelte";
   import { byNote } from "$lib/views/queryrows";
   import { handleCodeCopyClick, renderNoteMarkdown } from "$lib/markdown";
   import { vaultImages } from "$lib/views/assets";
@@ -31,6 +32,10 @@
    *  card graded Again (still due) at the end of the queue instead of letting it come
    *  straight back. Re-keyed on every load (a grade shifts the offsets below it). */
   let graded = $state<Record<string, Grade>>({});
+  /** The first grade each card got this round: what "recalled on the first try" counts.
+   *  A card graded Again comes back until it is known, so its last grade is always a pass
+   *  and says nothing about how the round went. Re-keyed with `graded`. */
+  let firstGrade = $state<Record<string, Grade>>({});
   /** The key of the card whose answer is showing (flipping is per card, so a new card starts face down). */
   let flippedFor = $state<string | null>(null);
   /** Study ahead: with nothing due, the user may go through the cards scheduled for later. */
@@ -43,6 +48,7 @@
     if (seq !== loadSeq) return;
     const next = hits.filter(isCardHit).map(parseCard);
     graded = rekey(graded, cards, next);
+    firstGrade = rekey(firstGrade, cards, next);
     cards = next;
     today = localDate();
   }
@@ -73,6 +79,23 @@
     let best: string | null = null;
     for (const c of shown) if (c.due && c.due > today && (best === null || c.due < best)) best = c.due;
     return best;
+  });
+
+  /** How the round went, for the all-done page: the cards graded, and how many of them were known the first time they came up. */
+  const round = $derived.by(() => {
+    const firsts = Object.values(firstGrade);
+    return { total: firsts.length, kept: firsts.filter((g) => g !== "again").length };
+  });
+  /** What the coming week holds: the cards falling due on each of the next seven days. The
+   *  round just finished is already in it — a grade is written before the queue moves on. */
+  const week = $derived.by(() => {
+    const name = new Intl.DateTimeFormat(i18n.locale, { weekday: "short" });
+    void today;
+    return Array.from({ length: 7 }, (_, i) => {
+      const day = localDate(i + 1);
+      const [y, m, d] = day.split("-").map(Number);
+      return { day, name: name.format(new Date(y, m - 1, d)), n: shown.filter((c) => c.due === day).length };
+    });
   });
 
   // The header's "Ask AI" and the @ picker's current-view candidate carry this view's query
@@ -115,6 +138,7 @@
         return;
       }
       graded = { ...graded, [cardKey(c)]: g };
+      if (!(cardKey(c) in firstGrade)) firstGrade = { ...firstGrade, [cardKey(c)]: g };
       // The write reindexed the note before returning: reloading now gives every card its
       // fresh span (the graded one moves on or, after Again, to the tail of the queue)
       await load();
@@ -216,6 +240,19 @@
         <p class="done-sub">
           {tn("review.count", shown.length)}{#if nextDue} · {t("reviewView.nextDue", { date: chipDate(nextDue) })}{/if}
         </p>
+        {#if round.total > 0}
+          <p class="done-sub">{t("reviewView.kept", round)}</p>
+        {/if}
+        {#if week.some((d) => d.n > 0)}
+          <!-- The week ahead, a day a column: how much comes back and when, so today's "all
+            caught up" is read against tomorrow's load rather than as the end of it -->
+          <div class="week" role="group" aria-label={t("agenda.week")}>
+            <span class="week-label">{t("agenda.week")}</span>
+            {#each week as d (d.day)}
+              <span class="wd" class:none={d.n === 0}><span class="wd-name">{d.name}</span><span class="wd-n">{d.n}</span></span>
+            {/each}
+          </div>
+        {/if}
         {#if !ahead && shown.some((c) => !(cardKey(c) in graded))}
           <button class="ahead" onclick={() => (ahead = true)}>{t("reviewView.studyAhead")}</button>
         {/if}
@@ -382,6 +419,43 @@
   }
   .done-sub {
     font-size: var(--fs-xs);
+    color: var(--fg-muted);
+  }
+  /* The week ahead: seven small columns, a weekday over its count; a day with nothing
+     due stays in place in the secondary ink, so the columns are always the same seven */
+  .week {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    margin-top: 14px;
+  }
+  .week-label {
+    font-size: var(--fs-xs);
+    color: var(--fg-muted);
+    margin-right: 6px;
+    align-self: center;
+  }
+  .wd {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-width: 34px;
+    padding: 4px 2px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .wd-name {
+    font-size: var(--fs-xs);
+    color: var(--fg-muted);
+  }
+  .wd-n {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .wd.none .wd-n {
+    font-weight: 400;
     color: var(--fg-muted);
   }
   .ahead {

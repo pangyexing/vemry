@@ -1247,6 +1247,7 @@
   "reviewView.grade.easy": "Easy",
   "reviewView.grade.good": "Good",
   "reviewView.grade.hard": "Hard",
+  "reviewView.kept": "Recalled on the first try: {kept} of {total}",
   "reviewView.newCard": "new",
   "reviewView.nextDue": "next card due {date}",
   "reviewView.noAnswer": "(no answer written yet)",
