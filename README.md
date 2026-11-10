@@ -36,6 +36,17 @@ unless you did something that needs it. Without an API key it is still a complet
 local editor; connect a model that runs on your own computer and even the AI stays
 on your machine.
 
+## Who it is for
+
+| If you | You get | Start with |
+|---|---|---|
+| **study**: papers, textbooks, long articles | A text read chapter by chapter, your retelling checked against the source, and the gaps kept as cards that come back before they fade | *Study a paper*, the Review view |
+| **research**: one question across many sources | Each claim with the evidence that stands behind it, every source marked verified or not, and answers that cite the block they read | *Research a topic*, the Claims and Evidence views |
+| **build a product**: specs, decisions, work handed to a coding agent | Requirements, decisions and open questions as blocks you can query, the feedback each decision rests on, and a brief a coding agent can take as it stands | *Write a PRD*, *Plan the iteration*, *Implementation brief*, the Board |
+
+All three happen in the same folder of Markdown. The example vault has a thread of
+each, and a new vault can start from any one of them.
+
 ## What vemry is
 
 vemry is an editor for a folder of Markdown, with an AI that works inside that
