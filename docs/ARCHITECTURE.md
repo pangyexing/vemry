@@ -298,6 +298,18 @@ the model streams a tool_call(edit_note)
 What each grant covers and where it is kept is in "Gates and grants"; which landed writes
 stay unreviewed, in "Block provenance".
 
+**The dialog shows the write as something to read.** A note's text opens on a readable diff
+(`views/prosediff.ts`, drawn by `DiffProse.svelte`): the file header and the `+`/`-` column
+gone, hunks parted by a gap, and a line that changed shown once with the words that went
+struck and the words that came marked — a tracked change, since prose is read by the word
+and a whole line struck above its rewritten twin hides a one-word edit. A pair that shares
+less than half its words is shown as two whole lines instead. The raw unified diff is one
+button away and is what the session log keeps; a restructure still opens on its block diff,
+and a move on its two paths. The answers stand in a row of four — edit then apply, deny,
+allow for this session, allow — and every other way to stop being asked hangs under the
+session button: the two scopes, and, apart from them and behind a second click, always
+allow in this vault.
+
 ### An external edit (another editor can be open at the same time)
 
 ```

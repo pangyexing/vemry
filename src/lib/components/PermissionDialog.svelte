@@ -3,11 +3,15 @@
   import { agent } from "$lib/stores/agent.svelte";
   import { classifyDiff, type DiffLine } from "$lib/views/diff";
   import { contextMenu, type MenuEntry } from "$lib/stores/contextMenu.svelte";
+  import { proseDiff, proseNew, type ProseLine } from "$lib/views/prosediff";
   import Chevron from "./Chevron.svelte";
   import DiffLines from "./DiffLines.svelte";
+  import DiffProse from "./DiffProse.svelte";
 
   let editing = $state(false);
-  /** A block-level request (a restructure, a block move) opens on its block diff; this switches to the raw line diff. */
+  /** A request opens on the reading of it — its block diff for a block-level write (a
+   *  restructure, a block move), the readable diff for a note's text; this switches to
+   *  the raw line diff, the exact record of what would be written. */
   let rawDiff = $state(false);
   let editedContent = $state("");
   let allowBtn = $state<HTMLButtonElement | null>(null);
@@ -38,11 +42,21 @@
     return classifyDiff(req.diff);
   });
 
-  /** The scoped variants of "allow for this session", as a dropdown under that button:
-   *  only this note, or only the folder the note is in (for a move, the folder it comes
-   *  from). A scope is a standing grant like the session one, narrowed to a prefix — the
-   *  agent still asks for anything outside it, so a tidy-up of one project can run without
-   *  a dialog per note while the rest of the vault stays reviewed. */
+  /** The same write as lines to read (views/prosediff.ts): a note's text, not a move — a
+   *  move's two paths and its link rewrites stay a diff, where the paths are the point. */
+  let proseLines = $derived.by((): ProseLine[] | null => {
+    if (!req || req.to_path) return null;
+    return req.diff ? proseDiff(req.diff) : proseNew(req.new_content);
+  });
+
+  /** Every way to stop being asked, as a dropdown under "allow for this session": the
+   *  session's scoped variants — only this note, or only the folder the note is in (for a
+   *  move, the folder it comes from) — and, apart from them, the one grant that outlives
+   *  the session. A scope is a standing grant like the session one, narrowed to a prefix —
+   *  the agent still asks for anything outside it, so a tidy-up of one project can run
+   *  without a dialog per note while the rest of the vault stays reviewed. "Always allow in
+   *  this vault" sits here rather than beside Deny: it is the widest answer the dialog can
+   *  give, and it takes a second click on wording that says what it means. */
   function openScopeMenu(e: MouseEvent) {
     if (!req) return;
     const path = req.path;
@@ -52,6 +66,10 @@
     const entries: MenuEntry[] = [{ title: t("permission.scopeTitle") }];
     if (folder) entries.push({ label: t("permission.scopeFolder", { folder }), action: () => void agent.respond({ kind: "allow_scope", prefix: folder }) });
     entries.push({ label: t("permission.scopeNote", { name }), action: () => void agent.respond({ kind: "allow_scope", prefix: path }) });
+    entries.push(
+      { separator: true },
+      { label: t("permission.alwaysAllowVault"), confirm: t("permission.alwaysAllowVaultHint"), action: () => void agent.respond({ kind: "allow_always" }) },
+    );
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     contextMenu.openAt(r.left, r.bottom + 4, entries);
   }
@@ -145,6 +163,8 @@
             {/if}
           {/each}
         </div>
+      {:else if proseLines && !rawDiff}
+        <div class="diff reading"><DiffProse lines={proseLines} /></div>
       {:else}
         <pre class="diff"><DiffLines lines={diffLines} /></pre>
       {/if}
@@ -155,15 +175,12 @@
             {editing ? t("permission.viewDiff") : t("permission.editThenApply")}
           </button>
         {/if}
+        {#if !editing && proseLines && !req.block_diff}
+          <!-- The two readings of the same write: the words, or the patch as it would be applied -->
+          <button class="btn subtle" onclick={() => (rawDiff = !rawDiff)}>{rawDiff ? t("permission.readDiff") : t("permission.rawDiff")}</button>
+        {/if}
         <span class="spacer"></span>
         <button class="btn subtle" onclick={deny} title={t("permission.denyHint")}>{t("permission.deny")}</button>
-        <button
-          class="btn subtle"
-          onclick={() => agent.respond({ kind: "allow_always" })}
-          title={t("permission.alwaysAllowVaultHint")}
-        >
-          {t("permission.alwaysAllowVault")}
-        </button>
         <span class="split">
           <button class="btn subtle" onclick={() => agent.respond({ kind: "allow_session" })} title={t("permission.allowSessionHint")}>
             {t("permission.allowSession")}
