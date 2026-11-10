@@ -49,6 +49,9 @@
     const next = hits.filter(isCardHit).map(parseCard);
     graded = rekey(graded, cards, next);
     firstGrade = rekey(firstGrade, cards, next);
+    // A card turned over while the reload after the previous grade was still on its way
+    // stays turned over: its key moves with it like every other per-card state
+    if (flippedFor !== null) flippedFor = Object.keys(rekey({ [flippedFor]: true }, cards, next))[0] ?? null;
     cards = next;
     today = localDate();
   }

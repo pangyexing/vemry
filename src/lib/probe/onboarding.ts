@@ -11,6 +11,8 @@ import { t } from "$lib/i18n/i18n.svelte";
 import { prefs } from "$lib/stores/prefs.svelte";
 import { vault } from "$lib/stores/vault.svelte";
 import { vaultDialog } from "$lib/stores/vaultDialog.svelte";
+import { agent } from "$lib/stores/agent.svelte";
+import { openSettings, settingsUi } from "$lib/stores/settingsUi.svelte";
 import { waiting } from "$lib/stores/waiting.svelte";
 import { Probe, sleep } from "./index";
 
@@ -102,6 +104,75 @@ export async function runMain() {
     await p.shot("onboarding-review");
   });
 
+  await p.step("a round of review ends on how it went and what the week holds", async () => {
+    const view = q(".view[role=region]");
+    const press = (key: string) => view?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    const question = () => text(".view .card .front");
+    // The first card is missed once and comes back at the end; every other is known the first time
+    let missed = false;
+    // Seven grades: six cards, and the missed one once more. Each next card is turned over as
+    // soon as it shows, while the reload after the previous grade may still be on its way —
+    // the card has to stay turned over through it
+    for (let i = 0; i < 7 && !q(".view .done"); i++) {
+      const before = question();
+      press(" ");
+      await p.until(() => document.querySelectorAll(".view .grade").length === 4, 2000);
+      // Long enough for the reload after the previous grade to land: the card must still be turned over
+      await sleep(150);
+      p.check(`card ${i + 1} is still turned over`, document.querySelectorAll(".view .grade").length === 4);
+      press(missed ? "3" : "1");
+      missed = true;
+      await p.until(() => !!q(".view .done") || question() !== before, 3000);
+    }
+    p.check("the round ends", await p.until(() => !!q(".view .done"), 3000));
+    p.check("it says how many were recalled the first time", text(".view .done").includes(t("reviewView.kept", { kept: 5, total: 6 })), text(".view .done"));
+    p.check("and shows the week ahead, a day a column", document.querySelectorAll(".view .week .wd").length === 7);
+    p.check("nothing is due any more", await p.until(() => waiting.counts.cards_due === 0), waiting.counts.cards_due);
+    await p.shot("onboarding-review-done");
+  });
+
+  await p.step("the write dialog opens on the change as words to read", async () => {
+    // A request as the gate would send it, set on the store and taken off again: nothing is asked of Rust
+    agent.pendingPermission = {
+      id: "probe",
+      tool: "edit_note",
+      path: "research/Open Questions.md",
+      kind: "edit",
+      new_content: "",
+      diff: [
+        "--- a/research/Open Questions.md",
+        "+++ b/research/Open Questions.md",
+        "@@ -8,4 +8,5 @@",
+        " What the paper and the thread leave open for me.",
+        " ",
+        "-- Do the eight heads end up attending at different relative offsets, or is that a story told about a few of them?",
+        "+- Do the eight heads end up attending at different relative offsets, or is that a story told about two or three of them?",
+        " - Sinusoidal positions against rotary ones: what does rotating the queries and keys buy that adding a vector does not?",
+        "+- Does a head that always attends to the previous token count as evidence for the offsets claim?",
+        "",
+      ].join("\n"),
+    };
+    p.check("the readable diff is what opens", await p.until(() => !!q(".dialog .pd")));
+    p.check("a changed line is one line, with its words marked", document.querySelectorAll(".dialog .pd .mod").length === 1 && !!q(".dialog .pd .mod ins") && !!q(".dialog .pd .mod del"));
+    p.check("a new line stands whole", document.querySelectorAll(".dialog .pd .add").length === 1);
+    p.check("the footer has four answers", document.querySelectorAll(".dialog footer > .btn.primary").length === 1 && document.querySelectorAll(".dialog footer .split").length === 1 && !text(".dialog footer").includes(t("permission.alwaysAllowVault")));
+    await p.shot("onboarding-write-dialog");
+    [...document.querySelectorAll<HTMLButtonElement>(".dialog footer .btn")].find((b) => b.textContent?.trim() === t("permission.rawDiff"))?.click();
+    p.check("the raw diff is one button away", await p.until(() => !!q(".dialog pre.diff")));
+    await p.shot("onboarding-write-dialog-raw");
+    agent.pendingPermission = null;
+  });
+
+  await p.step("the settings carry the new rows", async () => {
+    openSettings("general.theme");
+    p.check("General has the appearance and the reminder", await p.until(() => document.body.textContent!.includes(t("settings.theme")) && document.body.textContent!.includes(t("settings.reviewReminder"))));
+    await p.shot("onboarding-settings-general");
+    openSettings("skills.focus");
+    p.check("Skills has the focus and the MCP row", await p.until(() => document.body.textContent!.includes(t("settings.mcp")) && document.body.textContent!.includes(t("settings.skillsFocus"))));
+    await p.shot("onboarding-settings-skills");
+    settingsUi.open = false;
+  });
+
   await p.step("a note leaves the app as one self-contained page", async () => {
     // The chapter has formulas, a table of notation and embeds of the source's blocks
     const path = "papers/vaswani-2017/chapters/01 Scaled dot-product attention.md";
@@ -128,6 +199,8 @@ export async function runMain() {
     const before = (await api.settingsGet()).theme;
     await api.settingsSet({ theme: "light" });
     p.check("light is light", await p.until(() => !dark()));
+    await vault.openView("today");
+    await p.shot("onboarding-light");
     await api.settingsSet({ theme: "dark" });
     p.check("dark is dark", await p.until(() => dark()));
     await p.shot("onboarding-dark");
