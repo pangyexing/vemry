@@ -494,6 +494,8 @@ export interface SettingsView {
   /** The resident state (closing the main window hides it behind a menu bar / tray icon; tray.rs), and the icon's
    *  creation failure (derived and read-only; null = the icon is there, or the switch is off). */
   tray_resident: boolean;
+  /** One notification a day when flashcards are due, while the app runs in the background. */
+  review_reminder: boolean;
   tray_error: string | null;
 }
 
@@ -541,6 +543,7 @@ export interface SettingsUpdate {
   /** "" = whichever vault is open. */
   inbox_vault?: string;
   tray_resident?: boolean;
+  review_reminder?: boolean;
 }
 
 /** Who wrote over a kept state of a note (history.rs). */

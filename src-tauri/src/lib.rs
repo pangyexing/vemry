@@ -14,6 +14,7 @@ mod inbox;
 mod menu;
 mod pasteboard;
 mod probe;
+mod reminder;
 mod script_bridge;
 mod settings;
 mod translate;
@@ -59,6 +60,8 @@ pub struct AppState {
     pub capture_window: capture_window::CaptureWindowState,
     /// The resident state's menu bar / system tray icon (see tray.rs).
     pub tray: tray::TrayState,
+    /// The cards due as last counted, for the tray menu and the daily reminder (see reminder.rs).
+    pub reminder: reminder::ReminderState,
     /// The phone inbox's pull loop: what is in flight to the main window and
     /// what is waiting for a retry (see inbox.rs).
     pub inbox: inbox::InboxState,
@@ -88,6 +91,9 @@ pub fn run() {
         // Exit 5 of "The network-exit list" in docs/ARCHITECTURE.md.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        // The system's own notifications, for the daily reminder of cards due (reminder.rs):
+        // shown from Rust alone, so no webview is granted the permission
+        .plugin(tauri_plugin_notification::init())
         // The quick capture window's global shortcut (one combination, registered
         // from the settings in setup; capture_window.rs)
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
@@ -117,6 +123,7 @@ pub fn run() {
             agent_window: agent_window::AgentWindowState::default(),
             capture_window: capture_window::CaptureWindowState::default(),
             tray: tray::TrayState::default(),
+            reminder: reminder::ReminderState::default(),
             inbox: inbox::InboxState::default(),
             translate: translate::TranslateState::default(),
             browser_translate: browser::pagetr::PageTranslations::default(),
@@ -173,6 +180,8 @@ pub fn run() {
             capture_window::ensure_soon(app.handle(), 2500);
             // The menu bar / tray icon of the resident state, when the setting asks for it
             tray::reconcile(app.handle());
+            // The cards due, counted once a minute for the tray menu and the daily reminder
+            reminder::start(app.handle());
             // The phone inbox: one long-poll loop for the life of the app, idle while
             // signed out; what it pulls lands through the main window (inbox.rs)
             inbox::start(app.handle());

@@ -1,7 +1,8 @@
 //! The resident state — an application behaviour, not a capture one (`tray_resident`,
 //! Settings › General, on by default): closing the main window hides it instead
 //! of quitting, and a menu bar (system tray) icon stands for the app meanwhile;
-//! its menu has quick capture, "Open vemry" and "Quit vemry". What one click on
+//! its menu has quick capture, the cards due for review when there are any, "Open
+//! vemry" and "Quit vemry". What one click on
 //! it does follows the platform: on macOS it is the quick capture shortcut's twin
 //! (a menu bar icon opens an application's light surface there, and the Dock is
 //! what brings the window back); on Windows and Linux it brings the window back
@@ -33,7 +34,7 @@ use std::sync::Mutex;
 
 use tauri::menu::{Menu, MenuBuilder, MenuItemBuilder};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::settings::Settings;
 use crate::{lock, AppState};
@@ -44,6 +45,7 @@ const TRAY_ID: &str = "vemry";
 const M_CAPTURE: &str = "tray:capture";
 const M_OPEN: &str = "tray:open";
 const M_QUIT: &str = "tray:quit";
+const M_REVIEW: &str = "tray:review";
 
 #[derive(Default)]
 pub struct TrayState {
@@ -65,6 +67,12 @@ pub fn on_menu_event(app: &AppHandle, id: &str) -> bool {
             let _ = app.run_on_main_thread(move || crate::capture_window::show(&a));
         }
         M_OPEN => show_main(app),
+        M_REVIEW => {
+            // The window comes forward on the Review view: a registry command, through
+            // the same event the application menu's items travel by
+            show_main(app);
+            let _ = app.emit("menu://command", "view-review");
+        }
         M_QUIT => quit(app),
         _ => return false,
     }
@@ -143,17 +151,33 @@ fn icon() -> tauri::Result<tauri::image::Image<'static>> {
     }
 }
 
-/// Quick capture (the File menu's item, shortcut hint included), open the window,
-/// quit — from the catalog in the current language.
+/// Quick capture (the File menu's item, shortcut hint included), the cards due when
+/// there are any, open the window, quit — from the catalog in the current language.
 fn menu(app: &AppHandle, settings: &Settings) -> tauri::Result<Menu<tauri::Wry>> {
     use crate::i18n;
     let lang = i18n::resolve(settings.language);
-    MenuBuilder::new(app)
-        .item(&crate::menu::quick_capture_item(app, lang, M_CAPTURE, &settings.capture_hotkey)?)
+    let mut builder = MenuBuilder::new(app).item(&crate::menu::quick_capture_item(app, lang, M_CAPTURE, &settings.capture_hotkey)?);
+    // What waits behind the hidden window, said where the window's stand-in is: the
+    // item is there only while cards are due, and opens the window on the review
+    let due = crate::reminder::cards_due(app);
+    if due > 0 {
+        builder = builder.item(&MenuItemBuilder::with_id(M_REVIEW, i18n::tn(lang, "menu.trayReview", due)).build(app)?);
+    }
+    builder
         .item(&MenuItemBuilder::with_id(M_OPEN, i18n::t(lang, "menu.trayOpen")).build(app)?)
         .separator()
         .item(&MenuItemBuilder::with_id(M_QUIT, i18n::t(lang, "menu.trayQuit")).build(app)?)
         .build()
+}
+
+/// The count of cards due changed (reminder.rs): the menu is rebuilt around it. A
+/// no-op with no icon — `reconcile` builds the menu with the count when it makes one.
+pub fn refresh(app: &AppHandle) {
+    let Some(tray) = app.tray_by_id(TRAY_ID) else { return };
+    let settings = crate::settings::load(app);
+    if let Err(e) = menu(app, &settings).and_then(|m| tray.set_menu(Some(m))) {
+        eprintln!("tray menu: {e}");
+    }
 }
 
 /// The close button in the resident state: the window goes away, everything in it stays.

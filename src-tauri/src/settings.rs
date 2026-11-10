@@ -215,6 +215,11 @@ pub struct Settings {
     /// prompted about it; the settings hint says what closing means.
     #[serde(default = "default_true")]
     pub tray_resident: bool,
+    /// One notification a day when flashcards are due, while the app runs in the
+    /// background (reminder.rs). Off by default: the app says nothing on its own
+    /// until asked to.
+    #[serde(default)]
+    pub review_reminder: bool,
     /// The single-provider fields of a file from before the provider list: one
     /// endpoint, key and model, a hosted/custom switch with its own hosted model,
     /// and the translation model as a bare name. Read once by `migrate_models`,
@@ -526,6 +531,7 @@ impl Default for Settings {
             inbox_vault: None,
             inbox_last_landed: None,
             tray_resident: true,
+            review_reminder: false,
             legacy_base_url: None,
             legacy_model: None,
             legacy_api_key: None,

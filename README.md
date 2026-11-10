@@ -136,7 +136,9 @@ in the Reader, ask as you go, and every answer names its source.
 Cards come only from the gaps in your retelling. The Review view brings them back as
 they start to fade: press *Good* if you remembered and the next review comes later,
 or *Again* if you didn't. The cards and their schedule live in your notes, as plain
-Markdown.
+Markdown. The Review icon carries the number due, the menu bar icon's menu does too
+while the window is closed, and one reminder a day can be switched on in Settings:
+made on your computer, sent nowhere.
 
 ### One vault, seen by the question you are asking
 

@@ -1386,6 +1386,8 @@ pub struct SettingsView {
     /// the icon is there, or the switch is off).
     pub tray_resident: bool,
     pub tray_error: Option<String>,
+    /// The daily reminder of cards due (settings.rs).
+    pub review_reminder: bool,
 }
 
 /// A partial update: `None` = keep the existing value. The frontend fetches
@@ -1433,6 +1435,7 @@ pub struct SettingsUpdate {
     /// "" = the open vault (a partial update cannot say "clear" with a nested Option).
     pub inbox_vault: Option<String>,
     pub tray_resident: Option<bool>,
+    pub review_reminder: Option<bool>,
 }
 
 /// VEMRY.md's starter content in the current language: the shared header plus
@@ -1506,6 +1509,7 @@ pub fn settings_get(app: AppHandle) -> SettingsView {
         inbox_vault: s.inbox_vault,
         inbox_last_landed: s.inbox_last_landed,
         tray_resident: s.tray_resident,
+        review_reminder: s.review_reminder,
         tray_error: crate::tray::error(&app),
     }
 }
@@ -1647,6 +1651,9 @@ pub fn settings_set(app: AppHandle, update: SettingsUpdate) -> Result<(), String
     }
     if let Some(v) = update.tray_resident {
         s.tray_resident = v;
+    }
+    if let Some(v) = update.review_reminder {
+        s.review_reminder = v;
     }
     // The shortcut is the one field whose write can fail (a combination the
     // registrar cannot parse, or one another application holds): it is re-registered

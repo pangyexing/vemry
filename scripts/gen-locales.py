@@ -643,6 +643,8 @@ add("menu.", {
     "closeWindow": ("Close Tab / Window", "关闭标签页/窗口"),
     # The tray icon's menu (the resident state, tray.rs); "Quick Capture…" above is its first item
     "trayOpen": ("Open vemry", "打开 vemry"),
+    "trayReview_one": ("Review 1 card", "复习 1 张卡片"),
+    "trayReview_other": ("Review {n} cards", "复习 {n} 张卡片"),
     "trayQuit": ("Quit vemry", "退出 vemry"),
     "helpGithub": ("vemry Help (GitHub)", "vemry 帮助（GitHub）"),
     "licenses": ("Open-Source Licenses", "开源许可"),
@@ -665,6 +667,9 @@ add("settings.", {
                      "关窗只是隐藏，{quit} 才退出。点菜单栏图标即可速记。"),
     "residentHintTray": ("Closing the window only hides it; click the tray icon to bring it back.",
                          "关窗只是隐藏，点托盘图标就回来。"),
+    "reviewReminder": ("Remind me when cards are due", "卡片到期时提醒我"),
+    "reviewReminderHint": ("One notification a day, after 9 in the morning, while vemry runs in the background. It is made on this computer; nothing is sent anywhere.",
+                           "每天最多一条，早上 9 点之后、vemry 在后台运行时提醒。通知在本机生成，不向任何地方发送内容。"),
     "residentFailed": ("The icon could not be created ({error}) — closing the window still quits",
                        "图标无法创建（{error}）——关闭窗口仍会退出"),
 })

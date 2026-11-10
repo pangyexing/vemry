@@ -93,6 +93,36 @@ pub fn t(lang: Lang, key: &str) -> String {
         .unwrap_or_else(|| key.to_string())
 }
 
+/// A counted message: the catalog's plural family `base` (`<base>_one`, `<base>_other`,
+/// …) in the form this language uses for `n`, with `{n}` filled in. The forms are the
+/// CLDR categories the catalogs carry (PLURAL_FORMS in scripts/gen-locales.py); a form
+/// a catalog lacks falls back to `_other`, then to English — the same order as the
+/// frontend's `tn`.
+pub fn tn(lang: Lang, base: &str, n: usize) -> String {
+    let own = catalog(lang);
+    let text = own
+        .get(&format!("{base}_{}", plural_form(lang, n)))
+        .or_else(|| own.get(&format!("{base}_other")))
+        .or_else(|| catalog(Lang::En).get(&format!("{base}_{}", plural_form(Lang::En, n))))
+        .or_else(|| catalog(Lang::En).get(&format!("{base}_other")))
+        .cloned()
+        .unwrap_or_else(|| base.to_string());
+    text.replace("{n}", &n.to_string())
+}
+
+/// The CLDR plural category of a whole number in each interface language: English,
+/// German and Spanish single out 1; French counts 0 and 1 as `one`; French and
+/// Spanish take `many` for exact millions; Chinese, Japanese and Korean have one form.
+fn plural_form(lang: Lang, n: usize) -> &'static str {
+    let million = n != 0 && n.is_multiple_of(1_000_000);
+    match lang {
+        Lang::En | Lang::De => if n == 1 { "one" } else { "other" },
+        Lang::Es => if n == 1 { "one" } else if million { "many" } else { "other" },
+        Lang::Fr => if n <= 1 { "one" } else if million { "many" } else { "other" },
+        Lang::ZhCn | Lang::Ja | Lang::Ko => "other",
+    }
+}
+
 /// Whether the catalog carries a key — for a key assembled at runtime (the
 /// hosted relay's error codes, `ipc.hosted.<code>`), where "unknown" must fall
 /// back to something else rather than render the key.
@@ -230,6 +260,10 @@ mod tests {
         "memoryFile.section",
         "memoryFile.template",
         "starter.name",
+        "menu.trayReview_one",
+        "menu.trayReview_other",
+        "todayView.cards_one",
+        "todayView.cards_other",
         "starter.study",
         "starter.research",
         "starter.product",
@@ -312,6 +346,24 @@ mod tests {
         "ipc.captureNoMainWindow",
         "ipc.captureHotkeyInvalid",
     ];
+
+    #[test]
+    fn a_counted_message_takes_the_form_its_language_uses() {
+        assert_eq!(tn(Lang::En, "menu.trayReview", 1), "Review 1 card");
+        assert_eq!(tn(Lang::En, "menu.trayReview", 5), "Review 5 cards");
+        assert_eq!(tn(Lang::ZhCn, "menu.trayReview", 1), "复习 1 张卡片");
+        assert_eq!(tn(Lang::Fr, "menu.trayReview", 1), "Réviser 1 carte");
+        assert_eq!(tn(Lang::Fr, "menu.trayReview", 2), "Réviser 2 cartes");
+        assert_eq!(tn(Lang::De, "menu.trayReview", 1), "1 Karte wiederholen");
+        // Japanese carries `_other` alone, and every count takes it
+        assert_eq!(tn(Lang::Ja, "menu.trayReview", 1), "カード 1 枚を復習");
+        for lang in LANGS {
+            for n in [1, 2, 7] {
+                let text = tn(lang, "todayView.cards", n);
+                assert!(text.contains(&n.to_string()) && !text.contains('{'), "{lang:?} {n}: {text}");
+            }
+        }
+    }
 
     #[test]
     fn both_catalogs_parse_and_carry_every_key_rust_uses() {

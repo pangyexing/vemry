@@ -1277,6 +1277,16 @@ taken with no window open; the tests in `waiting.rs` pin the cases the two must 
 A card is a block that carries `#card` itself: the tag filter of `query_blocks` also
 answers for a note that carries the tag anywhere, so a deck note's heading is not a card.
 
+**The count is also taken with no window asking** (`src-tauri/src/reminder.rs`): once a
+minute the cards due are counted for the tray, whose menu gains "Review N cards" while
+there are any (it brings the window forward on the Review view, through the same
+`menu://command` event the application menu's items travel by). With `review_reminder` on
+(Settings › General, off by default) the same tick shows one system notification a day:
+after nine in the morning, only while the main window is not in front, the day recorded in
+`reminder.json` beside the settings so a restart does not repeat it. The notification is
+the operating system's own, raised from Rust (no webview holds the permission) and made
+on this computer — it is not a network exit, and the list below is unchanged.
+
 Views are not kept mounted while another tab has the main area — a mounted view re-queries
 on every vault event and stays registered as the AI's view context — so their place is kept
 in memory instead (`viewmemory.ts`). Views **do not filter** private notes.
