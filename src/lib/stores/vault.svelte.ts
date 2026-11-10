@@ -28,7 +28,7 @@ import type { TableOp } from "$lib/editor/tableedit";
  *  records nothing in navStack — it is a way of looking at the current document, not a
  *  place. */
 export type MainView =
-  | "editor" | "agenda" | "kanban" | "timeline" | "claims" | "evidence" | "graph" | "sessions" | "review" | "reading" | "translate";
+  | "editor" | "today" | "agenda" | "kanban" | "timeline" | "claims" | "evidence" | "graph" | "sessions" | "review" | "reading" | "translate";
 
 /** An editor tab. The id is an incrementing stable identity (the path changes on a
  *  rename, and both the caches and the keyed each go by id); pinned=false means the
@@ -129,7 +129,7 @@ export type ProjectionView = Exclude<MainView, "editor" | "reading" | "translate
  *  and the command palette share the catalog's `view.<id>`, so a view has one display
  *  name. */
 export const PROJECTION_VIEWS: Record<ProjectionView, true> = {
-  agenda: true, kanban: true, timeline: true, claims: true,
+  today: true, agenda: true, kanban: true, timeline: true, claims: true,
   evidence: true, graph: true, sessions: true, review: true,
 };
 /** A tab path → a view name. A non-view tab returns null; bad data with an unknown view
@@ -824,6 +824,10 @@ class VaultStore {
       this.activeTabId = null;
       const act = this.tabs.find((t) => t.id === savedActive) ?? this.tabs[this.tabs.length - 1];
       if (act) await this.activateTab(act.id, true);
+      // Nothing was open here last time (or this is the vault's first opening): the day's
+      // page stands in the preview slot instead of an empty pane, and the first note
+      // opened takes the slot over
+      else await this.openView("today");
     } catch (e) {
       this.error = String(e);
     }

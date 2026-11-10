@@ -839,6 +839,14 @@ export interface SkillEntry {
   triggers: string[];
 }
 
+/** What is waiting today in the open vault (vemry-core's `Waiting`): flashcards due, the
+ *  tasks that are today's work or late, and the captures sitting in inbox.md. */
+export interface Waiting {
+  cards_due: number;
+  tasks_due: number;
+  inbox: number;
+}
+
 /** What a rename from the file tree did: where the path landed, and the notes whose
  *  links were rewritten to follow it (by the path they have now). */
 export interface Renamed {
@@ -1333,6 +1341,8 @@ export const api = {
   clipboardReadText: () => invoke<string | null>("clipboard_read_text"),
   clipboardCopyImage: (path: string) => invoke<void>("clipboard_copy_image", { path }),
   fileWrite: (path: string, content: string) => invoke<void>("file_write", { path, content }),
+  /** The three counts of what is waiting today (the activity bar's badges, the Today view's head). */
+  waitingCounts: () => invoke<Waiting>("waiting_counts"),
   pathRename: (from: string, to: string) => invoke<Renamed>("path_rename", { from, to }),
   pathDelete: (path: string) => invoke<void>("path_delete", { path }),
   fileOpenSystem: (path: string) => invoke<void>("file_open_system", { path }),

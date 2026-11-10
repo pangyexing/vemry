@@ -107,10 +107,11 @@ The interface uses the word that reads best (**Reader**); architecture prose use
 | 受阻 | blocked | 着手不可 | 막힘 | bloquée | blockiert | bloqueada | waiting, locked, dependent |
 | 估时 | estimate | 見積もり | 예상 시간 | estimation | Schätzung | estimación | effort, duration, time box |
 
-## The eight projections
+## The nine projections
 
 | Chinese | English | Japanese | Korean | French | German | Spanish |
 |---|---|---|---|---|---|---|
+| 今天 | Today | 今日 | 오늘 | Aujourd'hui | Heute | Hoy |
 | 日程 | Agenda | 日程 | 일정 | Agenda | Agenda | Agenda |
 | 看板 | Board | ボード | 보드 | Tableau | Board | Tablero |
 | 时间线 | Timeline | タイムライン | 타임라인 | Chronologie | Zeitleiste | Cronología |

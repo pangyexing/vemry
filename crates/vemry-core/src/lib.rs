@@ -31,6 +31,7 @@ pub mod taskattrs;
 pub mod taskedit;
 pub mod types;
 pub mod vault;
+pub mod waiting;
 pub mod watcher;
 pub mod weburl;
 
@@ -60,6 +61,7 @@ pub use types::{
     list_block_types, parse_block_type, type_skeleton, BlockType, FieldSpec, BOOK_TYPE_TEMPLATE,
     TYPES_SUBDIR,
 };
+pub use waiting::{Waiting, INBOX_NOTE};
 pub use weburl::normalize_url;
 pub use vault::{is_meta_id, sanitize_filename, BacklinkEntry, InsertLanded, RefHit, RefResolution, RefTarget, Vault};
 

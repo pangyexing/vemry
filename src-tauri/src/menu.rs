@@ -156,6 +156,7 @@ mod imp {
             .build()?;
 
         let view = SubmenuBuilder::new(app, i18n::t(lang, "menu.view"))
+            .item(&item(app, lang, "view-today", &cmd("view-today"))?)
             .item(&item(app, lang, "view-agenda", &cmd("view-agenda"))?)
             .item(&item(app, lang, "view-kanban", &cmd("view-kanban"))?)
             .item(&item(app, lang, "view-timeline", &cmd("view-timeline"))?)

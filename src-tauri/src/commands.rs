@@ -696,6 +696,14 @@ pub fn query_blocks(state: State<'_, AppState>, query: BlockQuery) -> Result<Vec
     with_vault(&state, |v| Ok(v.index().query(&query)))
 }
 
+/// What is waiting today in the open vault (`Vault::waiting`): the cards due, the
+/// tasks that are today's work or late, the captures not filed. Three numbers, so the
+/// activity bar can ask after every index change without a list crossing the bridge.
+#[tauri::command]
+pub fn waiting_counts(state: State<'_, AppState>) -> Result<vemry_core::Waiting, String> {
+    with_vault(&state, |v| Ok(v.waiting(chrono::Local::now().date_naive())))
+}
+
 /// Whole-vault link graph for the graph view. Human-only: not an agent tool,
 /// so private notes appear like everywhere else in the UI.
 #[tauri::command]

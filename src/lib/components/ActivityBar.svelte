@@ -25,6 +25,14 @@
   //    the heaviest, as scripts/icon-ink.py measures them — aiming for the middle (kanban,
   //    graph and timeline sit near 32%).
   export const VIEW_ICONS: Record<ProjectionView, string[]> = {
+    // A sun half over a horizon, three rays, and the ground under it: the day as it starts.
+    // Four open elements standing apart, 35% of the frame inked
+    today: [
+      "M2.5 13.5 h15",
+      "M5.5 13.5 a4.5 4.5 0 0 1 9 0",
+      "M10 3.5 v2.5 M4.2 7.7 l1.8 1.8 M15.8 7.7 l-1.8 1.8",
+      "M5.5 16.5 h9",
+    ],
     agenda: [
       "M4 3.5 h3 a1 1 0 0 1 1 1 v3 a1 1 0 0 1 -1 1 h-3 a1 1 0 0 1 -1 -1 v-3 a1 1 0 0 1 1 -1 Z",
       "M4.6 6.1 l1.2 1.2 2.1 -2.5",
@@ -80,6 +88,7 @@
   import { k } from "$lib/shortcut";
   import { prefs } from "$lib/stores/prefs.svelte";
   import { hotkeyLabel } from "$lib/capture";
+  import { waiting } from "$lib/stores/waiting.svelte";
 
   // ---- The vertical activity bar: the visible entry point to the projection views and the
   // settings (reachable without knowing ⌘P).
@@ -99,6 +108,7 @@
   const viewGroups: { cmd: string; view: ProjectionView }[][] = [
     // vault-level projections
     [
+      { cmd: "view-today", view: "today" },
       { cmd: "view-agenda", view: "agenda" },
       { cmd: "view-kanban", view: "kanban" },
       { cmd: "view-timeline", view: "timeline" },
@@ -112,6 +122,12 @@
       { cmd: "view-review", view: "review" },
     ],
   ];
+  /** What waits behind a view, as the number on its icon: the tasks that are today's work
+   *  or late on Agenda, the cards due on Review. The other views have nothing that falls
+   *  due. Zero draws nothing — an empty badge is noise on every icon of the rail. */
+  const badgeOf = (view: ProjectionView): number =>
+    view === "agenda" ? waiting.counts.tasks_due : view === "review" ? waiting.counts.cards_due : 0;
+  const badgeText = (n: number) => (n > 99 ? "99+" : String(n));
   const searchIcon = ["M8.75 4 a4.75 4.75 0 1 0 0 9.5 a4.75 4.75 0 1 0 0 -9.5", "M12.11 12.11 L16.5 16.5"];
   // Quick capture: a three-stroke zigzag (quick) landing on a baseline (the paper) — "jotted
   // down fast". Two open elements, 15×15, 22% of the frame inked (the lightest on the rail, a
@@ -190,14 +206,16 @@
   {#each viewGroups as group, gi (gi)}
     <span class="ab-sep"></span>
     {#each group as v (v.cmd)}
+      {@const n = badgeOf(v.view)}
       <button
         class="ab-btn"
         class:active={vault.mainView === v.view}
-        aria-label={t(`view.${v.view}`)}
+        aria-label={n > 0 ? `${t(`view.${v.view}`)} · ${t("activityBar.waiting", { n })}` : t(`view.${v.view}`)}
         onclick={() => (vault.mainView === v.view ? void vault.closeActiveView() : void executeCommand(v.cmd))}
       >
         {@render icon(VIEW_ICONS[v.view])}
-        {@render tip(t(`view.${v.view}`), vault.mainView === v.view ? t("activityBar.clickAgainToClose") : "")}
+        {#if n > 0}<span class="badge" aria-hidden="true">{badgeText(n)}</span>{/if}
+        {@render tip(t(`view.${v.view}`), vault.mainView === v.view ? t("activityBar.clickAgainToClose") : n > 0 ? t("activityBar.waiting", { n }) : "")}
       </button>
     {/each}
   {/each}
@@ -244,6 +262,31 @@
     inset: 6px;
     border-radius: 8px;
     transition: background-color 0.12s ease;
+  }
+  /* The count of what waits behind the icon: a small pill at its upper right, in the accent
+     with the ground's own colour for the digits (the pairing the primary buttons use). It
+     sits above the hover tile and takes no pointer, so the whole button stays the target */
+  .badge {
+    position: absolute;
+    top: 5px;
+    right: 4px;
+    z-index: 1;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3.5px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  .abar.swapped .badge {
+    right: auto;
+    left: 4px;
   }
   .ab-btn svg {
     position: relative;

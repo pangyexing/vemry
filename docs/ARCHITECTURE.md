@@ -1257,6 +1257,7 @@ task row `openBlockAt`), sharing the navigation contract and history.
 
 | View | Data source |
 |---|---|
+| Today | what is waiting, one section per kind and only the kinds that have something: the tasks `placeTask` puts in Overdue and Today, the `#chapter` markers not yet retold, the claims no evidence points at (the Claims join), the unreviewed AI blocks (`pendingVault`), and two counts from `waiting_counts` — the cards due and the captures in `inbox.md` (`views/today.ts`). It stores nothing and owns nothing: each section leads to the view that does. A vault entered with no tab to restore opens on it |
 | Agenda | one `query_blocks {kind: task}`, grouped by `placeTask` (`views/tasks.ts`); a checkbox rewrites the task's byte span, and a stale span refuses and re-queries |
 | Board | the same query; its state columns are a coarser cut of `placeTask`, so the two views cannot disagree about a task (`views/kanban.ts`) |
 | Timeline | `vault.notes`: frontmatter `created`, else mtime |
@@ -1264,6 +1265,17 @@ task row `openBlockAt`), sharing the navigation contract and history.
 | Graph | `graph_get` (`BlockIndex::graph()`); interface-only, not an agent tool |
 | Review | one `query_blocks {tag: card}`; a grade is a user field write on the card's span (`views/cards.ts`) — the note is the deck |
 | Session replay | the session log's rows, re-read 300 ms after the agent store's activity counter last moved, so a replay grows with a running session |
+
+**What waits is counted in Rust.** `Vault::waiting` (`vemry-core/src/waiting.rs`) reads
+three numbers off the index — the flashcards due, the tasks that are today's work or late,
+the captures sitting in `inbox.md` — and `waiting_counts` hands them to the frontend, which
+asks again a beat after every index change and when the calendar day turns
+(`stores/waiting.svelte.ts`). The activity bar draws the first two as badges on Review and
+Agenda. Each count restates the rule of the view it points at (`isDue` in `views/cards.ts`,
+`placeTask` in `views/tasks.ts`) rather than calling it, because the count must also be
+taken with no window open; the tests in `waiting.rs` pin the cases the two must agree on.
+A card is a block that carries `#card` itself: the tag filter of `query_blocks` also
+answers for a note that carries the tag anywhere, so a deck note's heading is not a card.
 
 Views are not kept mounted while another tab has the main area — a mounted view re-queries
 on every vault event and stays registered as the AI's view context — so their place is kept

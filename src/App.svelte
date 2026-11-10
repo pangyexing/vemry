@@ -20,6 +20,7 @@
   import { reading } from "$lib/stores/reading.svelte";
   import { translate } from "$lib/stores/translate.svelte";
   import { toast } from "$lib/stores/toast.svelte";
+  import { waiting } from "$lib/stores/waiting.svelte";
   import { clipTarget } from "$lib/stores/clipTarget.svelte";
   import { prefs } from "$lib/stores/prefs.svelte";
   import { account } from "$lib/stores/account.svelte";
@@ -55,6 +56,7 @@
   import TimelineView from "$lib/components/views/TimelineView.svelte";
   import ClaimsView from "$lib/components/views/ClaimsView.svelte";
   import EvidenceView from "$lib/components/views/EvidenceView.svelte";
+  import TodayView from "$lib/components/views/TodayView.svelte";
   import GraphView from "$lib/components/views/GraphView.svelte";
   import SessionsView from "$lib/components/views/SessionsView.svelte";
   import ReviewView from "$lib/components/views/ReviewView.svelte";
@@ -291,6 +293,16 @@
     if (s.updater_auto_check) void updater.check(false);
     // The capture shortcut could not be registered (another app holds it): said once here, and the settings page shows it beside the field
     if (s.capture_hotkey_error) toast.push(t("app.captureHotkeyFailed", { key: hotkeyLabel(s.capture_hotkey) }), "error");
+  });
+  // What is waiting today (the rail's badges, the Today view's head): read again a beat after
+  // the index changes, and when the calendar day turns under an app left open overnight
+  $effect(() => {
+    void vault.indexVersion;
+    waiting.schedule(vault.root);
+  });
+  $effect(() => {
+    const tick = setInterval(() => waiting.dayTick(vault.root), 60_000);
+    return () => clearInterval(tick);
   });
   // The hosted account's snapshot (from disk, no network) and its change events
   void account.init();
@@ -1236,6 +1248,10 @@
   // opened into the tab system through openView (the preview-slot semantics, promoted by a double
   // click or an edit, as a document is). Escape closes a view's tab.
   registerCommand({
+    id: "view-today", group: "view", ...needsVault,
+    run: () => void vault.openView("today"),
+  });
+  registerCommand({
     id: "view-agenda", group: "view", ...needsVault,
     run: () => void vault.openView("agenda"),
   });
@@ -1594,7 +1610,9 @@
             slot is only the root their place is written down from and put back into -->
           <div class="view-slot" bind:this={viewSlot}>
           {#key vault.root}
-            {#if vault.mainView === "agenda"}
+            {#if vault.mainView === "today"}
+              <TodayView />
+            {:else if vault.mainView === "agenda"}
               <AgendaView />
             {:else if vault.mainView === "kanban"}
               <KanbanView />

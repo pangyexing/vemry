@@ -1,7 +1,8 @@
 // The "onboarding" probe: what a first launch meets. The welcome page's way into the
 // example vault, a vault created from a template (its starter note, its block types, the
 // methods the research panel leads with), the chat's model setup when nothing can be sent
-// to, and a rename in the file tree taking its links along. Everything is written into
+// to, a rename in the file tree taking its links along, and the Today view with the rail's
+// counts of what waits. Everything is written into
 // scratch folders, and the user's own vault is reopened at the end. On a profile that has
 // no vault yet (a fresh config directory) the welcome page itself is part of the pass.
 import { api } from "$lib/api";
@@ -9,6 +10,7 @@ import { t } from "$lib/i18n/i18n.svelte";
 import { prefs } from "$lib/stores/prefs.svelte";
 import { vault } from "$lib/stores/vault.svelte";
 import { vaultDialog } from "$lib/stores/vaultDialog.svelte";
+import { waiting } from "$lib/stores/waiting.svelte";
 import { Probe, sleep } from "./index";
 
 const q = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel);
@@ -79,6 +81,24 @@ export async function runMain() {
     await vault.undoFileOp();
     const undone = (await api.noteRead("Start Here.md")).content;
     p.check("undoing the rename restores the link", undone === before);
+  });
+
+  await p.step("the example has a day's page, and the rail counts what waits behind its views", async () => {
+    await vault.openView("today");
+    p.check("the Today view is on screen", await p.until(() => vault.mainView === "today" && !!q(".view section")), vault.mainView);
+    // The example's week is long past, so every card it holds is due: six cards, and not the
+    // two deck notes' headings and intros with them
+    p.check("six cards are due", await p.until(() => waiting.counts.cards_due === 6), waiting.counts);
+    p.check("tasks are waiting", waiting.counts.tasks_due > 0, waiting.counts.tasks_due);
+    p.check("the inbox counts its captures", waiting.counts.inbox === 5, waiting.counts.inbox);
+    const badges = [...document.querySelectorAll(".abar .badge")].map((b) => b.textContent);
+    p.check("the rail carries both counts", badges.length === 2 && badges.includes("6"), badges);
+    // Cards, tasks, chapters to retell, claims with nothing behind them, captures to file
+    p.check("each kind of work has its section", await p.until(() => document.querySelectorAll(".view section").length === 5), document.querySelectorAll(".view section").length);
+    await p.shot("onboarding-today");
+    await vault.openView("review");
+    p.check("the Review view opens on a card", await p.until(() => !!q(".view .card")));
+    await p.shot("onboarding-review");
   });
 
   await p.step("restore", async () => {

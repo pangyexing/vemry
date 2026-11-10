@@ -58,6 +58,7 @@ add("group.", {
 # ---------------------------------------------------------------- projection views
 add("view.", {
     "agenda": ("Agenda", "Agenda（任务日程）"),
+    "today": ("Today", "今天"),
     "kanban": ("Board", "看板"),
     "timeline": ("Timeline", "时间线"),
     "graph": ("Graph", "图谱"),
@@ -373,6 +374,12 @@ CMD = {
         ("Unmark current file as private", "取消当前文件的隐私标记"),
         ("Visible to the AI again", "重新对 AI 可见"),
     ),
+    "view-today": (
+        ("Today", "今天"),
+        ("What is waiting today: cards due, tasks, chapters to retell, claims without evidence, "
+         "AI changes to review, captures to file",
+         "今天等着你的：到期卡片、任务、待复述的章节、缺证据的断言、待审阅的 AI 修改、未归档的速记"),
+    ),
     "view-agenda": (
         ("Agenda", "Agenda（任务日程）"),
         ("Every task in the vault, projected by due date", "全库任务按到期时间投影"),
@@ -491,6 +498,7 @@ add("activityBar.", {
     "openFileTree": ("Show file tree", "打开文件树"),
     "collapseFileTree": ("Hide file tree", "收起文件树"),
     "clickAgainToClose": ("Click again to close", "再点关闭"),
+    "waiting": ("{n} waiting", "{n} 项在等"),
 })
 
 # ---------------------------------------------------------------- status bar
@@ -899,6 +907,27 @@ add("task.", {
     "menu.reopen": ("Reopen", "重新打开"),
     "menu.remove": ("Remove task", "移除任务"),
     "menu.removeConfirm": ("Remove it? The line is deleted from the note.", "确认移除？将从笔记原文删除"),
+})
+
+# ---------------------------------------------------------------- the Today view
+add("todayView.", {
+    "tasks": ("Tasks", "任务"),
+    "cards_one": ("1 card to review", "1 张卡片待复习"),
+    "cards_other": ("{n} cards to review", "{n} 张卡片待复习"),
+    "startReview": ("Start review", "开始复习"),
+    "chapters_one": ("1 chapter to retell", "1 章待复述"),
+    "chapters_other": ("{n} chapters to retell", "{n} 章待复述"),
+    "claims_one": ("1 claim with nothing behind it", "1 条断言还没有证据"),
+    "claims_other": ("{n} claims with nothing behind them", "{n} 条断言还没有证据"),
+    "pending_one": ("1 AI block to review", "1 个 AI 块待审阅"),
+    "pending_other": ("{n} AI blocks to review", "{n} 个 AI 块待审阅"),
+    "inbox_one": ("1 capture to file", "1 条速记待归档"),
+    "inbox_other": ("{n} captures to file", "{n} 条速记待归档"),
+    "openInbox": ("Open the inbox", "打开 inbox"),
+    "more": ("{n} more", "还有 {n} 条"),
+    "empty": ("Nothing is waiting today.", "今天没有等着你的事。"),
+    "emptyHint": ("Cards that fall due, tasks dated today, AI changes to review and captures to file show up here.",
+                  "到期的卡片、今天的任务、待审阅的 AI 修改和未归档的速记，会出现在这里。"),
 })
 
 add("agenda.", {

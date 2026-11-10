@@ -140,8 +140,8 @@ Markdown.
 
 ### One vault, seen by the question you are asking
 
-What is due today: Agenda. Where each thing stands: Board. What happened this
-month: Timeline. How your notes connect: Graph. Which claims have evidence behind
+What is waiting for you today: Today. What is due, and when: Agenda. Where each
+thing stands: Board. What happened this month: Timeline. How your notes connect: Graph. Which claims have evidence behind
 them and which do not: Claims and Evidence. Which cards are due: Review. None of
 them stores anything of its own; each is a query over the one index, so ticking off a
 task in any of them changes that line in the file, and a `vemry-query` fence inside
