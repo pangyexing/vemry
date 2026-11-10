@@ -460,9 +460,36 @@ impl Vault {
         Ok(())
     }
 
-    /// Rename/move a file or folder, then rebuild the index (links pointing at
-    /// an old note name become Unresolved — auto-refactoring is a future,
-    /// not-yet-scheduled feature).
+    /// `rename_path` with the links following: every reference to the note, file
+    /// or folder that moved (and to anything under a folder) is rewritten to where
+    /// it now is, in the spelling its author used — the user's own rename or move
+    /// in the file tree. The plan is made against the index before anything moves
+    /// and landed after the rename; a referrer that changed in between keeps its
+    /// text (its link goes stale rather than a stranger's edit being overwritten).
+    /// Each rewritten note's previous text is in the history, as with any app write.
+    pub fn rename_path_relinking(&mut self, from: &str, to: &str) -> Result<(String, crate::Relinked)> {
+        let from_rel = validate_rel(from)?.to_string();
+        let to_rel = validate_rel(to)?.to_string();
+        let plan = if from_rel == to_rel || !self.root.join(&from_rel).exists() { vec![] } else { self.plan_path_move_links(&from_rel, &to_rel) };
+        let rel = self.rename_path(from, to)?;
+        let mut done = crate::Relinked::default();
+        for r in plan {
+            let id = NoteId::new(&r.path);
+            let landed = matches!(self.read_note(&id), Ok(cur) if cur == r.old) && self.write_note_as(&id, &r.new, Writer::App).is_ok();
+            if landed {
+                done.links += r.links;
+                done.notes.push(id);
+            } else {
+                done.skipped += 1;
+            }
+        }
+        Ok((rel, done))
+    }
+
+    /// Rename/move a file or folder, then rebuild the index. The links that
+    /// pointed at the old place are not touched here: `rename_path_relinking`
+    /// rewrites them for the user's own move, and the agent's move tools land
+    /// their own plan behind the permission gate.
     pub fn rename_path(&mut self, from: &str, to: &str) -> Result<String> {
         let from_rel = validate_rel(from)?.to_string();
         let to_rel = validate_rel(to)?.to_string();

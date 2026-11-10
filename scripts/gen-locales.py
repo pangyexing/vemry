@@ -2245,6 +2245,8 @@ add("history.", {
 add("vaultStore.", {
     "fragmentMissing": ("Opened {path}; \"{fragment}\" is not in it", "已打开 {path}，其中没有「{fragment}」"),
     "undoneMovedBack": ("Undone: moved back to {path}", "已撤销：移回 {path}"),
+    "relinked_one": ("Links updated in 1 note", "已更新 1 篇笔记里的链接"),
+    "relinked_other": ("Links updated in {n} notes", "已更新 {n} 篇笔记里的链接"),
     "undoneImport": ("Undone: {n} files moved to the trash", "已撤销导入，{n} 个文件移入废纸篓"),
     "undoneCreate": ("Undone: moved to the trash — {path}", "已撤销新建，移入废纸篓：{path}"),
     "alreadyInTrash": ("“{path}” is already in the system trash — restore it from there",

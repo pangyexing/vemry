@@ -1860,6 +1860,7 @@
   "vaultStore.insertFailedSwitching": "{path} に挿入できませんでした：エディターがドキュメントを切り替え中です",
   "vaultStore.pinnedTargetGone": "固定したクリップ先 {path} が存在しないため、固定を解除しました",
   "vaultStore.promptExpired": "入力ボックスの期限が切れました。スクリプト {script} にはキャンセルが返されました。",
+  "vaultStore.relinked_other": "{n} 件のノートのリンクを更新しました",
   "vaultStore.stillPrivate": "まだプライバシーゾーン内です：より広いルールが適用されています（「設定 › プライバシーゾーン」）",
   "vaultStore.switchWhileRunning": "AI の実行中です。保管庫を切り替えると、現在の処理はキャンセルされます。",
   "vaultStore.undoneCreate": "元に戻しました：ゴミ箱に移動しました（{path}）",

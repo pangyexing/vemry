@@ -1927,6 +1927,8 @@
   "vaultStore.insertFailedSwitching": "Insert into {path} failed: the editor is switching documents",
   "vaultStore.pinnedTargetGone": "The pinned target {path} no longer exists — unpinned",
   "vaultStore.promptExpired": "The input box expired — script {script} received a cancel",
+  "vaultStore.relinked_one": "Links updated in 1 note",
+  "vaultStore.relinked_other": "Links updated in {n} notes",
   "vaultStore.stillPrivate": "Still in the privacy zone — a broader rule covers it (Settings › Privacy zones)",
   "vaultStore.switchWhileRunning": "The AI is running; switching vaults cancels the current task.",
   "vaultStore.undoneCreate": "Undone: moved to the trash — {path}",

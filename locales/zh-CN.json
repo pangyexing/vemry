@@ -1927,6 +1927,8 @@
   "vaultStore.insertFailedSwitching": "插入 {path} 失败：编辑器正在切换",
   "vaultStore.pinnedTargetGone": "钉住的目标 {path} 已不存在，已解除钉住",
   "vaultStore.promptExpired": "输入框已过期，脚本 {script} 收到的是「取消」",
+  "vaultStore.relinked_one": "已更新 1 篇笔记里的链接",
+  "vaultStore.relinked_other": "已更新 {n} 篇笔记里的链接",
   "vaultStore.stillPrivate": "仍在隐私区 — 有更宽的规则覆盖它（设置 › 隐私区）",
   "vaultStore.switchWhileRunning": "AI 正在运行，切换知识库会取消当前任务。",
   "vaultStore.undoneCreate": "已撤销新建，移入废纸篓：{path}",

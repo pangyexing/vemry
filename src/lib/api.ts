@@ -831,6 +831,13 @@ export interface SkillEntry {
   triggers: string[];
 }
 
+/** What a rename from the file tree did: where the path landed, and the notes whose
+ *  links were rewritten to follow it (by the path they have now). */
+export interface Renamed {
+  path: string;
+  relinked: string[];
+}
+
 export type VaultEvent =
   | { type: "note_added"; id: string }
   | { type: "note_modified"; id: string }
@@ -1313,7 +1320,7 @@ export const api = {
   clipboardReadText: () => invoke<string | null>("clipboard_read_text"),
   clipboardCopyImage: (path: string) => invoke<void>("clipboard_copy_image", { path }),
   fileWrite: (path: string, content: string) => invoke<void>("file_write", { path, content }),
-  pathRename: (from: string, to: string) => invoke<string>("path_rename", { from, to }),
+  pathRename: (from: string, to: string) => invoke<Renamed>("path_rename", { from, to }),
   pathDelete: (path: string) => invoke<void>("path_delete", { path }),
   fileOpenSystem: (path: string) => invoke<void>("file_open_system", { path }),
   urlOpenSystem: (url: string) => invoke<void>("url_open_system", { url }),

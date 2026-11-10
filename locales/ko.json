@@ -1860,6 +1860,7 @@
   "vaultStore.insertFailedSwitching": "{path}에 삽입하지 못했어요: 편집기가 문서를 전환하는 중이에요",
   "vaultStore.pinnedTargetGone": "고정한 대상 {path} 파일이 더 이상 없어서 고정을 해제했어요",
   "vaultStore.promptExpired": "입력 상자가 만료되어 스크립트 {script}에 취소가 전달됐어요",
+  "vaultStore.relinked_other": "노트 {n}개의 링크를 업데이트했어요",
   "vaultStore.stillPrivate": "아직 프라이버시 구역에 있어요. 더 넓은 규칙이 적용돼요(설정 › 프라이버시 구역)",
   "vaultStore.switchWhileRunning": "AI가 실행 중이에요. 보관소를 전환하면 현재 작업이 취소돼요.",
   "vaultStore.undoneCreate": "실행 취소: {path} 파일을 휴지통으로 옮겼어요",

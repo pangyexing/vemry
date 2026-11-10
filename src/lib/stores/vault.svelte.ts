@@ -1,5 +1,5 @@
 // Vault state (Svelte 5 runes). One instance for the whole app.
-import { t } from "$lib/i18n/i18n.svelte";
+import { t, tn } from "$lib/i18n/i18n.svelte";
 import { tick, untrack } from "svelte";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import type { UnlistenFn } from "@tauri-apps/api/event";
@@ -1007,7 +1007,7 @@ class VaultStore {
     // flush afterwards would be stopped by the "the old path is no longer in the index"
     // existence guard, so the pending edit would simply vanish
     await this.flushEditor?.();
-    const rel = await api.pathRename(from, to);
+    const { path: rel, relinked } = await api.pathRename(from, to);
     this.pathMoved?.(from, rel);
     if (record) this.recordOp({ kind: "rename", from, to: rel });
     await this.refreshNotes();
@@ -1039,7 +1039,13 @@ class VaultStore {
       await this.openFile(rel, false);
     } else if (this.currentPath?.startsWith(from + "/")) {
       await this.openFile(rel + this.currentPath.slice(from.length), false);
+    } else if (this.currentPath && relinked.includes(this.currentPath)) {
+      // The open note linked to what moved: its text on disk has the new spelling (the
+      // buffer was flushed above, so it is clean and takes the reload)
+      await this.reloadCurrent();
     }
+    // An undo's own toast already says what happened
+    if (record && relinked.length) toast.push(tn("vaultStore.relinked", relinked.length));
     return rel;
   }
 

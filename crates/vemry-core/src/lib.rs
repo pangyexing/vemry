@@ -50,7 +50,7 @@ pub use provenance::{
     added_blocks, stamps_of, BlockProvenance, BlockStamp, Hunk, InsertOrigin, Origin, ProvenanceEntry,
     ProvenanceLedger, Replacement, RevertPlan,
 };
-pub use relink::Relink;
+pub use relink::{Relink, Relinked};
 pub use restructure::{block_diff, BlockDiff, OutlineSection};
 pub use query::{parse_field_filter, BlockHit, BlockKindFilter, BlockQuery, FieldFilter, FieldFilterError, FieldOp};
 pub use parser::{set_frontmatter_disabled, set_frontmatter_key, FrontmatterValue};

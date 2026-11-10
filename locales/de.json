@@ -1875,6 +1875,8 @@
   "vaultStore.insertFailedSwitching": "Einfügen in {path} fehlgeschlagen: Der Editor wechselt gerade das Dokument",
   "vaultStore.pinnedTargetGone": "Das angeheftete Ziel {path} existiert nicht mehr – Anheftung gelöst",
   "vaultStore.promptExpired": "Das Eingabefeld ist abgelaufen – Skript {script} hat einen Abbruch erhalten",
+  "vaultStore.relinked_one": "Links in 1 Notiz aktualisiert",
+  "vaultStore.relinked_other": "Links in {n} Notizen aktualisiert",
   "vaultStore.stillPrivate": "Weiterhin in der Privatzone – eine umfassendere Regel deckt es ab (Einstellungen › Privatzonen)",
   "vaultStore.switchWhileRunning": "Die KI läuft gerade; ein Wechsel der Wissensbasis bricht die aktuelle Aufgabe ab.",
   "vaultStore.undoneCreate": "Rückgängig gemacht: in den Papierkorb verschoben – {path}",

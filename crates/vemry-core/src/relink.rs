@@ -2,11 +2,15 @@
 //! old place are rewritten to the new one, in the spelling the author used (a bare
 //! name stays a bare name while it still resolves uniquely, a path stays a path,
 //! an encoded Markdown target stays encoded), everything else byte for byte, code
-//! fences untouched. Pure planning: nothing here writes — the caller (the agent's
-//! move tools, behind the permission gate) shows the plan as a diff and lands it.
+//! fences untouched. Pure planning: nothing here writes — the caller shows the plan
+//! as a diff and lands it (the agent's move tools, behind the permission gate) or
+//! lands it with the rename (`Vault::rename_path_relinking`, the user's own move in
+//! the file tree).
+
+use std::collections::{HashMap, HashSet};
 
 use crate::attach_migrate::encode_target;
-use crate::parser::{is_fence_close, parse_fence_open, parse_note};
+use crate::parser::{is_fence_close, parse_fence_open, parse_note, scan_inline};
 use crate::{NoteId, Vault};
 
 /// One note whose text changes because something it linked to moved.
@@ -19,6 +23,24 @@ pub struct Relink {
     pub old: String,
     #[serde(skip)]
     pub new: String,
+}
+
+/// What a move's link rewrite landed: the notes whose text changed (by the path
+/// they have after the move), and how many links changed in them. A note edited
+/// between the plan and the write is left alone and counted in `skipped`.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize)]
+pub struct Relinked {
+    pub notes: Vec<NoteId>,
+    pub links: usize,
+    pub skipped: usize,
+}
+
+/// Where a moved note is linked to after the move: its path without the
+/// extension, its stem, and whether the stem alone still names it.
+struct MoveTarget {
+    path: String,
+    stem: String,
+    bare_ok: bool,
 }
 
 impl Vault {
@@ -63,43 +85,17 @@ impl Vault {
         out
     }
 
-    /// The walk both wikilink planners share: read each source note, skip its private
-    /// blocks, ask `respell` what each link should become (None leaves it alone) and
-    /// splice the answers in. A note whose text does not actually change is dropped,
-    /// so `links > 0` always means bytes moved.
+    /// The walk the wikilink planners share: read each source note, ask `respell`
+    /// what each link should become (None leaves it alone) and splice the answers
+    /// in. Private blocks are skipped: the agent's moves show this plan as a diff. A
+    /// note whose text does not actually change is dropped, so `links > 0` always
+    /// means bytes moved.
     fn respell_wikilinks(&self, sources: &[NoteId], mut respell: impl FnMut(&NoteId, &crate::WikiLink) -> Option<String>) -> Vec<Relink> {
         let mut out = Vec::new();
         for src in sources {
             let Ok(raw) = self.read_note(src) else { continue };
-            let parsed = parse_note(&raw);
-            let mut edits: Vec<(std::ops::Range<usize>, String)> = Vec::new();
-            for b in &parsed.blocks {
-                if matches!(b.kind, crate::BlockKind::Private) {
-                    continue;
-                }
-                for l in &b.links {
-                    if let Some(inner) = respell(src, l) {
-                        edits.push((l.span.clone(), format!("[[{inner}]]")));
-                    }
-                }
-            }
-            if edits.is_empty() {
-                continue;
-            }
-            edits.sort_by_key(|(r, _)| r.start);
-            let mut new = String::with_capacity(raw.len());
-            let mut pos = 0;
-            for (r, rep) in &edits {
-                if r.start < pos {
-                    continue; // overlapping spans never happen; defensive
-                }
-                new.push_str(&raw[pos..r.start]);
-                new.push_str(rep);
-                pos = r.end;
-            }
-            new.push_str(&raw[pos..]);
-            if new != raw {
-                out.push(Relink { path: src.to_string(), links: edits.len(), old: raw, new });
+            if let Some((new, links)) = respell_note(&raw, false, |l| respell(src, l)) {
+                out.push(Relink { path: src.to_string(), links, old: raw, new });
             }
         }
         out
@@ -148,6 +144,21 @@ impl Vault {
     /// bare-filename form (`![[img.png]]`) when the file name changes and the old
     /// name was unique among the vault's files. Code fences are skipped.
     pub fn plan_file_move_links(&self, from_rel: &str, to_rel: &str) -> Vec<Relink> {
+        let pairs = self.file_move_pairs(from_rel, to_rel);
+        let mut out = Vec::new();
+        for s in self.index().summaries() {
+            let Ok(raw) = self.read_note(&s.id) else { continue };
+            let (new, count) = replace_outside_fences(&raw, &pairs);
+            if count > 0 {
+                out.push(Relink { path: s.id.to_string(), links: count, old: raw, new });
+            }
+        }
+        out
+    }
+
+    /// The literal spellings of a reference to the file at `from_rel`, each with
+    /// what it becomes at `to_rel`.
+    fn file_move_pairs(&self, from_rel: &str, to_rel: &str) -> Vec<(String, String)> {
         let from_name = from_rel.rsplit('/').next().unwrap_or(from_rel);
         let to_name = to_rel.rsplit('/').next().unwrap_or(to_rel);
         let mut pairs: Vec<(String, String)> = vec![
@@ -167,24 +178,223 @@ impl Vault {
                 pairs.push((format!("]({})", encode_target(from_name)), format!("]({})", encode_target(to_name))));
             }
         }
+        pairs
+    }
+
+    /// The notes whose links must change when the user moves or renames the note,
+    /// file or folder at `from_rel` to `to_rel` — everything under a folder moves
+    /// with it. One plan for both kinds of reference: wikilinks that resolve to a
+    /// moved note are respelled as `plan_note_move_links` respells them (a link
+    /// whose spelling still names the note is left byte for byte), and the path
+    /// forms (`](path)`, `<path>`, `[[path`) follow as `plan_file_move_links`
+    /// rewrites them. This is the user's own move, so the links inside private
+    /// blocks follow too. A moved note's own text is keyed by the path it has
+    /// after the move. Planned against the index as it stands: call it before the
+    /// rename.
+    pub fn plan_path_move_links(&self, from_rel: &str, to_rel: &str) -> Vec<Relink> {
+        let is_dir = self.root().join(from_rel).is_dir();
+        let from_dir = format!("{from_rel}/");
+        let dest = |p: &str| -> Option<String> {
+            if p == from_rel {
+                Some(to_rel.to_string())
+            } else if is_dir {
+                p.strip_prefix(&from_dir).map(|rest| format!("{to_rel}/{rest}"))
+            } else {
+                None
+            }
+        };
+        // How many notes answer to each stem: a bare name is unambiguous only when
+        // the moved note is the one note that will carry it
+        let mut stems: HashMap<String, usize> = HashMap::new();
+        for id in self.index().ids() {
+            *stems.entry(id.stem().to_ascii_lowercase()).or_default() += 1;
+        }
+        let mut targets: HashMap<NoteId, MoveTarget> = HashMap::new();
+        for id in self.index().ids() {
+            let Some(to) = dest(id.as_str()).filter(|t| t.ends_with(".md")).map(|t| NoteId::new(&t)) else { continue };
+            let stem = to.stem().to_string();
+            let key = stem.to_ascii_lowercase();
+            let others = stems.get(&key).copied().unwrap_or(0) - usize::from(id.stem().to_ascii_lowercase() == key);
+            let path = to.as_str().strip_suffix(".md").unwrap_or(to.as_str()).to_string();
+            targets.insert(id.clone(), MoveTarget { path, stem, bare_ok: others == 0 });
+        }
+        let mut sources: HashSet<NoteId> = targets.keys().cloned().collect();
+        for id in targets.keys() {
+            sources.extend(self.index().backlinks_of(id));
+        }
+        // The path forms: a file is named whole, a folder by its prefix
+        let pairs = if is_dir {
+            let to_dir = format!("{to_rel}/");
+            let mut p = vec![
+                (format!("]({from_dir}"), format!("]({to_dir}")),
+                (format!("]({}", encode_target(&from_dir)), format!("]({}", encode_target(&to_dir))),
+                (format!("[[{from_dir}"), format!("[[{to_dir}")),
+            ];
+            p.dedup();
+            p
+        } else {
+            self.file_move_pairs(from_rel, to_rel)
+        };
+        // An autolink to a file under a moved folder is rewritten by what it names,
+        // not by its prefix: `<notes/` would also match a tag of a folder's name
+        let moved_files: HashSet<String> = if is_dir { self.list_files().into_iter().filter(|f| f.starts_with(&from_dir)).collect() } else { HashSet::new() };
         let mut out = Vec::new();
         for s in self.index().summaries() {
             let Ok(raw) = self.read_note(&s.id) else { continue };
-            let (new, count) = replace_outside_fences(&raw, &pairs);
-            if count > 0 {
-                out.push(Relink { path: s.id.to_string(), links: count, old: raw, new });
+            let mut links = 0;
+            let mut text = std::borrow::Cow::Borrowed(raw.as_str());
+            // A private block's links are in no index: a note holding one is walked whether or not the link graph names it
+            if !targets.is_empty() && (sources.contains(&s.id) || contains_ignore_ascii_case(&raw, "[!private")) {
+                let respelled = respell_note(&raw, true, |l| {
+                    if l.target.is_empty() {
+                        return None;
+                    }
+                    let t = targets.get(&self.index().resolve_target(&l.target, &s.id)?)?;
+                    let target = if l.target.contains('/') || !t.bare_ok { &t.path } else { &t.stem };
+                    // The author's spelling already names the note where it now is
+                    if *target == l.target {
+                        return None;
+                    }
+                    let mut inner = target.clone();
+                    if let Some(h) = &l.heading {
+                        inner.push('#');
+                        inner.push_str(h);
+                    } else if let Some(id) = &l.block_ref {
+                        inner.push_str("#^");
+                        inner.push_str(id);
+                    }
+                    if let Some(a) = &l.alias {
+                        inner.push('|');
+                        inner.push_str(a);
+                    }
+                    Some(inner)
+                });
+                if let Some((new, n)) = respelled {
+                    text = std::borrow::Cow::Owned(new);
+                    links += n;
+                }
+            }
+            let (new, n) = rewrite_outside_fences(&text, |line| {
+                let (line, n) = replace_pairs(line, &pairs);
+                if moved_files.is_empty() {
+                    return (line, n);
+                }
+                match replace_autolinks(&line, &from_dir, |rel| moved_files.contains(rel).then(|| format!("{to_rel}/{}", &rel[from_dir.len()..]))) {
+                    (_, 0) => (line, n),
+                    (rewritten, m) => (std::borrow::Cow::Owned(rewritten.into_owned()), n + m),
+                }
+            });
+            links += n;
+            if links > 0 && new != raw {
+                let path = dest(s.id.as_str()).unwrap_or_else(|| s.id.to_string());
+                out.push(Relink { path, links, old: raw, new });
             }
         }
         out
     }
 }
 
+/// One note's wikilinks respelled: `respell` says what the inside of each `[[…]]`
+/// becomes (None leaves it alone). With `private`, the links inside private blocks
+/// are walked too — the parser keeps those out of the index, so they are scanned
+/// here. Returns the new text and how many links changed, or None when none did.
+fn respell_note(raw: &str, private: bool, mut respell: impl FnMut(&crate::WikiLink) -> Option<String>) -> Option<(String, usize)> {
+    let parsed = parse_note(raw);
+    let mut edits: Vec<(std::ops::Range<usize>, String)> = Vec::new();
+    for b in &parsed.blocks {
+        let scanned;
+        let links = if matches!(b.kind, crate::BlockKind::Private) {
+            if !private {
+                continue;
+            }
+            scanned = scan_inline(&raw[b.span.clone()], b.span.start).0;
+            &scanned
+        } else {
+            &b.links
+        };
+        for l in links {
+            if let Some(inner) = respell(l) {
+                edits.push((l.span.clone(), format!("[[{inner}]]")));
+            }
+        }
+    }
+    if edits.is_empty() {
+        return None;
+    }
+    edits.sort_by_key(|(r, _)| r.start);
+    let mut new = String::with_capacity(raw.len());
+    let mut pos = 0;
+    for (r, rep) in &edits {
+        if r.start < pos {
+            continue; // overlapping spans never happen; defensive
+        }
+        new.push_str(&raw[pos..r.start]);
+        new.push_str(rep);
+        pos = r.end;
+    }
+    new.push_str(&raw[pos..]);
+    (new != raw).then_some((new, edits.len()))
+}
+
+fn contains_ignore_ascii_case(haystack: &str, needle: &str) -> bool {
+    let (h, n) = (haystack.as_bytes(), needle.as_bytes());
+    h.len() >= n.len() && h.windows(n.len()).any(|w| w.eq_ignore_ascii_case(n))
+}
+
+/// The literal substitutions of one line; a line with no match is borrowed as it is.
+fn replace_pairs<'a>(line: &'a str, pairs: &[(String, String)]) -> (std::borrow::Cow<'a, str>, usize) {
+    let mut cur = std::borrow::Cow::Borrowed(line);
+    let mut count = 0;
+    for (old, new) in pairs {
+        let n = cur.matches(old.as_str()).count();
+        if n > 0 {
+            cur = std::borrow::Cow::Owned(cur.replace(old.as_str(), new.as_str()));
+            count += n;
+        }
+    }
+    (cur, count)
+}
+
+/// Rewrite the `<prefix…>` autolinks of one line: `moved` is asked about the text
+/// between the brackets and answers with what it becomes (None leaves it alone).
+fn replace_autolinks<'a>(line: &'a str, prefix: &str, moved: impl Fn(&str) -> Option<String>) -> (std::borrow::Cow<'a, str>, usize) {
+    let open = format!("<{prefix}");
+    if !line.contains(open.as_str()) {
+        return (std::borrow::Cow::Borrowed(line), 0);
+    }
+    let mut out = String::with_capacity(line.len());
+    let mut count = 0;
+    let mut rest = line;
+    while let Some(at) = rest.find(open.as_str()) {
+        let inner_start = at + 1;
+        let Some(len) = rest[inner_start..].find('>') else { break };
+        out.push_str(&rest[..inner_start]);
+        let inner = &rest[inner_start..inner_start + len];
+        match moved(inner) {
+            Some(to) => {
+                out.push_str(&to);
+                count += 1;
+            }
+            None => out.push_str(inner),
+        }
+        rest = &rest[inner_start + len..];
+    }
+    out.push_str(rest);
+    (std::borrow::Cow::Owned(out), count)
+}
+
 /// Literal substitutions applied to every line outside code fences; returns the
-/// new text and how many replacements were made. The one fence state machine the
-/// link rewriters share (the attachment migrator's bucket rename is the other
-/// caller) — it reuses the parser's `parse_fence_open`/`is_fence_close`, so the
-/// rewriters and the indexer give the same answer to "where is the code".
+/// new text and how many replacements were made.
 pub(crate) fn replace_outside_fences(content: &str, pairs: &[(String, String)]) -> (String, usize) {
+    rewrite_outside_fences(content, |line| replace_pairs(line, pairs))
+}
+
+/// Every line outside code fences passed through `rewrite`, which answers with the
+/// line as it should be and how many references it changed. The one fence state
+/// machine the link rewriters share (the attachment migrator's bucket rename is
+/// another caller) — it reuses the parser's `parse_fence_open`/`is_fence_close`, so
+/// the rewriters and the indexer give the same answer to "where is the code".
+fn rewrite_outside_fences<'a>(content: &'a str, rewrite: impl Fn(&'a str) -> (std::borrow::Cow<'a, str>, usize)) -> (String, usize) {
     let mut out = String::with_capacity(content.len());
     let mut count = 0;
     let mut fence: Option<(char, usize)> = None;
@@ -202,16 +412,9 @@ pub(crate) fn replace_outside_fences(content: &str, pairs: &[(String, String)]) 
             out.push_str(line);
             continue;
         }
-        // A line with no match is borrowed as-is instead of allocated per line
-        let mut cur = std::borrow::Cow::Borrowed(line);
-        for (old, new) in pairs {
-            let n = cur.matches(old.as_str()).count();
-            if n > 0 {
-                cur = std::borrow::Cow::Owned(cur.replace(old.as_str(), new.as_str()));
-                count += n;
-            }
-        }
-        out.push_str(&cur);
+        let (new, n) = rewrite(line);
+        count += n;
+        out.push_str(&new);
     }
     (out, count)
 }
@@ -280,5 +483,85 @@ mod tests {
         assert_eq!(plan.len(), 1);
         assert_eq!(plan[0].links, 3);
         assert_eq!(plan[0].new, "![[shot-1.png]] and ![](assets/gw/shot-1.png) and [x](attachments/A/shot%20two.png) <assets/gw/shot-1.png>\n```\n![[shot.png]]\n```\n");
+    }
+
+    #[test]
+    fn path_move_of_a_note_follows_in_every_spelling() {
+        let (_d, v) = vault_with(&[
+            ("inbox/Idea.md", "# Idea\n\nsee [[Idea#Top|me]]\n\n## Top\n"),
+            (
+                "A.md",
+                "bare [[Idea]] path [[inbox/Idea#^k1]] md [x](inbox/Idea.md)\n\n> [!private]\n> hidden [[Idea]]\n\n```\n[[Idea]] in code\n```\n",
+            ),
+            ("B.md", "unrelated [[Other]]\n"),
+        ]);
+        let plan = v.plan_path_move_links("inbox/Idea.md", "projects/Idea Two.md");
+        let a = plan.iter().find(|r| r.path == "A.md").unwrap();
+        assert_eq!(
+            a.new,
+            "bare [[Idea Two]] path [[projects/Idea Two#^k1]] md [x](projects/Idea Two.md)\n\n> [!private]\n> hidden [[Idea Two]]\n\n```\n[[Idea]] in code\n```\n"
+        );
+        assert_eq!(a.links, 4);
+        // the moved note's own link, keyed by where the note lands
+        let own = plan.iter().find(|r| r.path == "projects/Idea Two.md").unwrap();
+        assert_eq!(own.new, "# Idea\n\nsee [[Idea Two#Top|me]]\n\n## Top\n");
+        assert_eq!(plan.len(), 2);
+    }
+
+    #[test]
+    fn path_move_that_keeps_the_name_leaves_bare_links_alone() {
+        let (_d, v) = vault_with(&[("inbox/Idea.md", "# Idea\n"), ("A.md", "bare [[Idea]] and [[ Idea |spaced]]\n"), ("B.md", "path [[inbox/Idea]]\n")]);
+        let plan = v.plan_path_move_links("inbox/Idea.md", "projects/Idea.md");
+        assert_eq!(plan.len(), 1);
+        assert_eq!(plan[0].path, "B.md");
+        assert_eq!(plan[0].new, "path [[projects/Idea]]\n");
+    }
+
+    #[test]
+    fn path_move_of_a_folder_follows_everything_under_it() {
+        let (_d, v) = vault_with(&[
+            ("lab/One.md", "# One\n\nnext [[lab/Two]] and ![](lab/img/plot.png)\n"),
+            ("lab/Two.md", "# Two\n"),
+            ("Hub.md", "[[One]] [[lab/Two|two]] ![[lab/img/plot.png]] <lab/img/plot.png> <lab/> <lab/missing.png>\n"),
+        ]);
+        std::fs::create_dir_all(v.root().join("lab/img")).unwrap();
+        std::fs::write(v.root().join("lab/img/plot.png"), b"x").unwrap();
+        let plan = v.plan_path_move_links("lab", "archive/lab 2026");
+        let hub = plan.iter().find(|r| r.path == "Hub.md").unwrap();
+        assert_eq!(
+            hub.new,
+            "[[One]] [[archive/lab 2026/Two|two]] ![[archive/lab 2026/img/plot.png]] <archive/lab 2026/img/plot.png> <lab/> <lab/missing.png>\n"
+        );
+        assert_eq!(hub.links, 3);
+        let one = plan.iter().find(|r| r.path == "archive/lab 2026/One.md").unwrap();
+        assert_eq!(one.new, "# One\n\nnext [[archive/lab 2026/Two]] and ![](archive/lab 2026/img/plot.png)\n");
+        assert_eq!(plan.len(), 2);
+    }
+
+    #[test]
+    fn path_move_pins_a_bare_link_when_the_new_name_is_shared() {
+        let (_d, v) = vault_with(&[("Idea.md", "# Idea\n"), ("archive/Plan.md", "# Plan\n"), ("A.md", "[[Idea]]\n")]);
+        let plan = v.plan_path_move_links("Idea.md", "new/Plan.md");
+        assert_eq!(plan[0].new, "[[new/Plan]]\n");
+    }
+
+    #[test]
+    fn rename_with_links_lands_the_plan_and_renaming_back_restores_the_text() {
+        let a = "bare [[Idea]] and [[inbox/Idea|alias]]\n";
+        let (_d, mut v) = vault_with(&[("inbox/Idea.md", "# Idea\n\nself [[Idea]]\n"), ("A.md", a), ("B.md", "none\n")]);
+        let (rel, done) = v.rename_path_relinking("inbox/Idea.md", "projects/Idea Two.md").unwrap();
+        assert_eq!(rel, "projects/Idea Two.md");
+        assert_eq!((done.links, done.skipped), (3, 0));
+        let mut notes: Vec<&str> = done.notes.iter().map(|n| n.as_str()).collect();
+        notes.sort();
+        assert_eq!(notes, ["A.md", "projects/Idea Two.md"]);
+        assert_eq!(v.read_note(&NoteId::new("A.md")).unwrap(), "bare [[Idea Two]] and [[projects/Idea Two|alias]]\n");
+        assert_eq!(v.read_note(&NoteId::new("projects/Idea Two.md")).unwrap(), "# Idea\n\nself [[Idea Two]]\n");
+        // the index follows: the link resolves again, from the new spelling
+        assert_eq!(v.index().backlinks_of(&NoteId::new("projects/Idea Two.md")), [NoteId::new("A.md")]);
+        let (_, back) = v.rename_path_relinking("projects/Idea Two.md", "inbox/Idea.md").unwrap();
+        assert_eq!(back.links, 3);
+        assert_eq!(v.read_note(&NoteId::new("A.md")).unwrap(), a);
+        assert_eq!(v.read_note(&NoteId::new("inbox/Idea.md")).unwrap(), "# Idea\n\nself [[Idea]]\n");
     }
 }

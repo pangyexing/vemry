@@ -117,6 +117,15 @@ fn known_vault(app: &AppHandle, state: &State<'_, AppState>, path: &str) -> Resu
 /// come through this function (they emit via the bridge instead — loop
 /// prevention by construction).
 pub(crate) fn broadcast(app: &AppHandle, event: &VaultEvent) {
+    fan_out(app, event);
+    let _ = app.emit("vault://event", event);
+}
+
+/// Everything `broadcast` does short of telling the frontend: the workflow
+/// dispatch, the script reload and the prompt snapshot. For a batch whose every
+/// note would otherwise make the windows refresh once each — the referrers a
+/// rename rewrites — when one event the frontend does hear covers them all.
+fn fan_out(app: &AppHandle, event: &VaultEvent) {
     let host = {
         let state: State<'_, AppState> = app.state();
         let guard = state.scripts.lock().unwrap();
@@ -154,7 +163,6 @@ pub(crate) fn broadcast(app: &AppHandle, event: &VaultEvent) {
             state.agent.invalidate_prompt_snapshot();
         }
     }
-    let _ = app.emit("vault://event", event);
 }
 
 /// The vault that is open (None = none). The second webview (the detached chat
@@ -690,14 +698,30 @@ pub fn file_create(app: AppHandle, state: State<'_, AppState>, path: String) -> 
     Ok(rel)
 }
 
+/// What a rename from the file tree did: where the path landed, and the notes
+/// whose links were rewritten to follow it (by the path they have now).
+#[derive(Serialize)]
+pub struct Renamed {
+    pub path: String,
+    pub relinked: Vec<String>,
+}
+
+/// The user's own rename or move: the links that pointed at the old place follow
+/// it (`Vault::rename_path_relinking`). No dialog — it is the user's action, each
+/// rewritten note's previous text is in its history, and renaming back restores
+/// the links. The frontend hears one `IndexReady`; workflows hear a `NoteModified`
+/// for every note whose text changed.
 #[tauri::command]
-pub fn path_rename(app: AppHandle, state: State<'_, AppState>, from: String, to: String) -> Result<String, String> {
-    let (rel, note_count) = with_vault_mut(&state, |v| {
-        let rel = v.rename_path(&from, &to).map_err(crate::i18n::err)?;
-        Ok((rel, v.index().note_count()))
+pub fn path_rename(app: AppHandle, state: State<'_, AppState>, from: String, to: String) -> Result<Renamed, String> {
+    let (rel, relinked, note_count) = with_vault_mut(&state, |v| {
+        let (rel, relinked) = v.rename_path_relinking(&from, &to).map_err(crate::i18n::err)?;
+        Ok((rel, relinked, v.index().note_count()))
     })?;
+    for id in &relinked.notes {
+        fan_out(&app, &VaultEvent::NoteModified { id: id.clone() });
+    }
     broadcast(&app, &VaultEvent::IndexReady { note_count });
-    Ok(rel)
+    Ok(Renamed { path: rel, relinked: relinked.notes.iter().map(|id| id.to_string()).collect() })
 }
 
 #[tauri::command]

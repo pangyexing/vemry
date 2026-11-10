@@ -925,6 +925,14 @@ A tidy-up is the write path most likely to lose something, so three rules hold i
   dialog; the rename lands first and each rewrite second; a note changed meanwhile
   is skipped and reported, since a stale link is the lesser evil than a stranger's edit
   overwritten. A private note is never rewritten, so a link inside one goes stale.
+  The user's own rename or move in the file tree follows the same plan without a dialog
+  (`Vault::rename_path_relinking`, behind `path_rename`): one pass covers a note, a file or
+  a whole folder, respells the wikilinks that resolved to what moved and rewrites the path
+  forms, and — since the user sees everything — reaches the links inside private notes and
+  private blocks too. A link whose spelling still names the note is left byte for byte (a
+  bare `[[Name]]` when only the folder changed). Each rewritten note's previous text is in
+  its history, the toast says how many notes changed, and undoing the rename renames back
+  through the same path, which restores the links.
 - **A turn's writes can be undone** (`undo.rs`). Every landed write is journaled with what
   it replaced; undo walks the records backwards — a note still holding what the write left
   gets its previous text back, a created note goes to the trash, a move moves back — and
@@ -1570,7 +1578,6 @@ Then the rest:
 | The agent triggering scripts (needs fine-grained permissions first) | the `Perspective{hide_private}` every script binding takes, its filtering implemented and tested (see "Scripts see what the user sees") |
 | Block-level backlinks ("which blocks reference this block") | `LinkEdge` already records the source block; the target fragment (`heading` / `block_ref`) survives on `Block.links` and would move into the edge |
 | The agent reading an embed's content (embed expansion) | `Vault::resolve_ref_for_agent` (a target resolved with its private blocks removed); `read_block` already wraps the sibling block lookup (`Vault::block_for_agent`, the same redaction) behind the read gate |
-| Rewriting links when the user renames or moves a note in the file tree (the agent's moves already do) | `vemry_core::relink` plans the rewrite (the author's spelling kept, private blocks left untouched; the agent's move tools drop private referrers themselves); `path_rename` does not call it yet |
 | Provenance by similarity ("yours, edited") and a per-session "what did it write" view | the ledger is keyed by hash and ordered by time; `pending_notes` is the entry point of the latter |
 | A per-block authorship history | the ledger's lines are timestamped and append-only (compaction above 5000 lines keeps only live hashes, so a history would need superseded lines kept) |
 | Installable extensions and themes | an extension is a packaged user script behind the boundary scripts already have (the glossary keeps the word "extension" for it); a theme is a set of values for the colour tokens in `src/app.css` that passes `scripts/check-contrast.mjs` |
