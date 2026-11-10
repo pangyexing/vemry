@@ -6,6 +6,12 @@
 // revoked and noticed by any request). App loads it once at startup.
 import { api, onAccountChanged, type AccountStatus } from "$lib/api";
 
+/** What the hosted service gives a new account on its first sign-in from the desktop
+ *  app (README, "Get started"). The one place the app states it: before sign-in there is
+ *  no entitlement snapshot to read it from, and the copy that mentions it takes the
+ *  numbers from here. */
+export const HOSTED_TRIAL = { credits: 600, days: 14 } as const;
+
 class AccountStore {
   status = $state<AccountStatus | null>(null);
 

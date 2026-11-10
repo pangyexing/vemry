@@ -28,7 +28,7 @@
   import { clipTarget } from "$lib/stores/clipTarget.svelte";
   import { toast } from "$lib/stores/toast.svelte";
   import { prefs } from "$lib/stores/prefs.svelte";
-  import { account } from "$lib/stores/account.svelte";
+  import { account, HOSTED_TRIAL } from "$lib/stores/account.svelte";
   import { executeCommand } from "$lib/commands/registry";
   import { contextMenu, type MenuEntry } from "$lib/stores/contextMenu.svelte";
   import { groupName, modelLabel, providerName, sameRef, selectModel } from "$lib/models";
@@ -2005,6 +2005,35 @@
     <div class="turns">
     {#if agent.timeline.length === 0}
       <div class="welcome">
+        {#if prefs.chatUnready}
+          <!-- No model can be sent to yet: the ways to get one come before the methods, each a
+            door to the page that sets it up. The hosted trial is said here because nothing
+            else in the app says it before sign-in -->
+          <section class="setup" aria-label={t("chat.setupTitle")}>
+            <p class="setup-title">{t("chat.setupTitle")}</p>
+            {#if !account.loggedIn}
+              <button class="setup-opt" onclick={() => void executeCommand("settings-account")}>
+                <span class="setup-name">{t("settings.providerHosted")}<span class="setup-go">{t("account.signIn")} →</span></span>
+                <span class="setup-desc">{t("chat.setupHostedBody", { credits: HOSTED_TRIAL.credits, days: HOSTED_TRIAL.days })}</span>
+              </button>
+            {:else if account.hostedOk}
+              <button class="setup-opt" onclick={() => void executeCommand("switch-model")}>
+                <span class="setup-name">{t("settings.providerHosted")}<span class="setup-go">{t("cmd.switch-model.title")}</span></span>
+                <span class="setup-desc">{t("chat.setupHostedReady")}</span>
+              </button>
+            {:else}
+              <button class="setup-opt" onclick={() => void executeCommand("settings-account")}>
+                <span class="setup-name">{t("settings.providerHosted")}<span class="setup-go">{t("cmd.settings-account.title")} →</span></span>
+                <span class="setup-desc">{t("account.hostedOff")}</span>
+              </button>
+            {/if}
+            <button class="setup-opt" onclick={() => void executeCommand("settings-ai")}>
+              <span class="setup-name">{t("chat.setupOwnTitle")}<span class="setup-go">{t("cmd.settings-ai.title")} →</span></span>
+              <span class="setup-desc">{t("chat.setupOwnBody")}</span>
+            </button>
+            <p class="setup-note">{t("chat.setupNote")}</p>
+          </section>
+        {/if}
         <p class="welcome-hint">
           {t("chat.welcomeBody")}
         </p>
@@ -2421,8 +2450,22 @@
       {:else if item.kind === "error"}
         <div class="msg error">
           {item.text}
-          {#if i === agent.timeline.length - 1 && !agent.running && lastUserIndex >= 0}
-            <button class="err-retry" onclick={doRetry}>{t("chat.retry")}</button>
+          {#if i === agent.timeline.length - 1 && !agent.running && (lastUserIndex >= 0 || prefs.chatUnready || item.text === t("ipc.hosted.insufficient_balance"))}
+            <!-- The last error carries its way out: retry, and — when the cause is one the
+              settings fix — the page that fixes it, rather than a path to read and follow -->
+            <span class="err-actions">
+              {#if lastUserIndex >= 0}
+                <button class="err-retry" onclick={doRetry}>{t("chat.retry")}</button>
+              {/if}
+              {#if prefs.chatUnready}
+                {#if !account.loggedIn}
+                  <button class="err-retry" onclick={() => void executeCommand("settings-account")}>{t("account.signIn")}</button>
+                {/if}
+                <button class="err-retry" onclick={() => void executeCommand("settings-ai")}>{t("cmd.settings-ai.title")}</button>
+              {:else if item.text === t("ipc.hosted.insufficient_balance")}
+                <button class="err-retry" onclick={() => void executeCommand("settings-account")}>{t("chat.studyShortAction")}</button>
+              {/if}
+            </span>
           {/if}
         </div>
       {/if}
@@ -2713,6 +2756,53 @@
     color: var(--fg-muted);
     line-height: 1.6;
     margin-bottom: 6px;
+  }
+  /* The model setup: a bordered group of two doors. Each door is one button — name and where
+     it leads on the first line, what it costs to walk through on the second — so the whole
+     row is the target, not a link at its end */
+  .setup {
+    display: grid;
+    gap: 8px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 18px;
+  }
+  .setup-title {
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .setup-opt {
+    display: grid;
+    gap: 2px;
+    text-align: left;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .setup-opt:hover {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+  }
+  .setup-name {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: var(--fs-sm);
+    font-weight: 600;
+  }
+  .setup-go {
+    color: var(--accent);
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  .setup-desc,
+  .setup-note {
+    font-size: var(--fs-xs);
+    color: var(--fg-muted);
+    line-height: 1.5;
   }
   /* the methods: a scene label in the left column, its chips wrapping beside it — one row a
      scene, so the eye reads "daily: start, close, report…" rather than an alphabet of names */
@@ -3873,9 +3963,13 @@
     border-radius: 999px;
     padding: 1px 10px;
   }
-  .err-retry {
-    display: block;
+  .err-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
     margin-top: 4px;
+  }
+  .err-retry {
     color: var(--accent);
     font-size: var(--fs-xs);
   }
