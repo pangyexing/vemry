@@ -1362,8 +1362,9 @@ export const api = {
   /** Save an exported note: Rust opens the save dialog and writes `content` where the user
    *  says (`name` is the suggested file name). The path written, or null when cancelled. */
   exportSave: (name: string, content: string) => invoke<string | null>("export_save", { name, content }),
-  /** The three counts of what is waiting today (the activity bar's badges, the Today view's head). */
-  waitingCounts: () => invoke<Waiting>("waiting_counts"),
+  /** The three counts of what is waiting on `today` (`YYYY-MM-DD`, the caller's own calendar
+   *  day — the one its views place their rows by): the activity bar's badges, the Today view's head. */
+  waitingCounts: (today: string) => invoke<Waiting>("waiting_counts", { today }),
   pathRename: (from: string, to: string) => invoke<Renamed>("path_rename", { from, to }),
   pathDelete: (path: string) => invoke<void>("path_delete", { path }),
   fileOpenSystem: (path: string) => invoke<void>("file_open_system", { path }),

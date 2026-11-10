@@ -37,7 +37,7 @@ class WaitingStore {
   async #read() {
     const seq = ++this.#seq;
     try {
-      const counts = await api.waitingCounts();
+      const counts = await api.waitingCounts(localDate());
       if (seq === this.#seq) this.counts = counts;
     } catch {
       // No vault under the call (it closed meanwhile): the next schedule clears or reads

@@ -699,9 +699,16 @@ pub fn query_blocks(state: State<'_, AppState>, query: BlockQuery) -> Result<Vec
 /// What is waiting today in the open vault (`Vault::waiting`): the cards due, the
 /// tasks that are today's work or late, the captures not filed. Three numbers, so the
 /// activity bar can ask after every index change without a list crossing the bridge.
+/// `today` is the asking window's calendar day (`YYYY-MM-DD`): the views beside the
+/// badges place their rows by the webview's clock, and a count taken by another clock
+/// could say fifteen over a list of one. Without it (or unreadable) the day is this
+/// process's own.
 #[tauri::command]
-pub fn waiting_counts(state: State<'_, AppState>) -> Result<vemry_core::Waiting, String> {
-    with_vault(&state, |v| Ok(v.waiting(chrono::Local::now().date_naive())))
+pub fn waiting_counts(state: State<'_, AppState>, today: Option<String>) -> Result<vemry_core::Waiting, String> {
+    let day = today
+        .and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok())
+        .unwrap_or_else(|| chrono::Local::now().date_naive());
+    with_vault(&state, |v| Ok(v.waiting(day)))
 }
 
 /// Whole-vault link graph for the graph view. Human-only: not an agent tool,
