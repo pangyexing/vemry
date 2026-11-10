@@ -11,6 +11,7 @@ mod feedback;
 mod i18n;
 mod imagesize;
 mod inbox;
+mod mcp;
 mod menu;
 mod pasteboard;
 mod probe;
@@ -79,6 +80,17 @@ pub struct AppState {
 }
 
 pub fn run() {
+    // `vemry mcp <vault>`: the read-only MCP server instead of the application (mcp.rs).
+    // Decided before anything of the app exists: no window, no settings, no network.
+    if let Some(vault) = mcp::requested() {
+        std::process::exit(match vault {
+            Ok(root) => mcp::serve(&root),
+            Err(usage) => {
+                eprintln!("{usage}");
+                2
+            }
+        });
+    }
     // Before any HTTP client exists (account, ad-block rule downloads, the image
     // proxy, the agent): see the note on the function
     vemry_agent::client::install_tls_provider();
@@ -369,6 +381,7 @@ pub fn run() {
             commands::graph_get,
             commands::waiting_counts,
             commands::export_save,
+            commands::mcp_config,
             commands::scripts_list,
             commands::scripts_reload,
             commands::script_set_enabled,

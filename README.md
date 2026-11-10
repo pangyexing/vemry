@@ -174,6 +174,15 @@ view.
 
 ![The write gate — the agent proposed this edit; nothing reaches disk until you answer](docs/assets/permission-diff.png)
 
+### Hand the vault to your coding agent
+
+A coding agent builds better from the requirements and the decisions than from a
+summary of them. *Copy MCP configuration for this vault* gives it a read-only server
+over the vault: it can search, read notes and query blocks, and it sees exactly what
+the AI in the app may see, so what you marked private does not exist for it either.
+It cannot write. What it did comes back the way you choose: paste its summary into
+*Implementation brief*, and the ticks and the change log arrive as diffs.
+
 ### Automate with a script, not a plugin
 
 Drop a `.js` file into `.vemry/scripts/` and it is live on save. Scripts register

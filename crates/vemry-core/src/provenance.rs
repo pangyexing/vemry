@@ -426,6 +426,19 @@ impl ProvenanceLedger {
         ProvenanceLedger { path: vault_root.join(LEDGER_FILE), by_hash: HashMap::new(), by_path: HashMap::new() }
     }
 
+    /// Read the ledger as it stands and leave the file alone: no compaction, however
+    /// long it has grown. For a vault opened only to be read.
+    pub fn read(vault_root: &Path) -> ProvenanceLedger {
+        let mut ledger = Self::empty(vault_root);
+        let Ok(text) = fs::read_to_string(&ledger.path) else { return ledger };
+        for line in text.lines().filter(|l| !l.trim().is_empty()) {
+            if let Ok(entry) = serde_json::from_str::<ProvenanceEntry>(line) {
+                ledger.apply(&entry);
+            }
+        }
+        ledger
+    }
+
     /// Load and, above the size threshold, compact against the hashes that
     /// still exist (`live`). Bad lines are skipped: a damaged ledger must not
     /// make the vault unopenable.

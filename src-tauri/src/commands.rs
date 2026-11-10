@@ -865,6 +865,13 @@ pub fn path_delete(app: AppHandle, state: State<'_, AppState>, path: String) -> 
     Ok(())
 }
 
+/// What a coding agent's MCP settings take to start the read-only server for the
+/// open vault (mcp.rs): this executable, `mcp`, and the vault's folder.
+#[tauri::command]
+pub fn mcp_config(state: State<'_, AppState>) -> Result<String, String> {
+    with_vault(&state, |v| crate::mcp::client_config(v.root()))
+}
+
 /// Save an exported note where the user says: the save dialog is opened here, on the
 /// Rust side, and the text is written to the path it returns — so the one command that
 /// writes outside the vault never takes a path from a webview. `name` is only the

@@ -640,6 +640,11 @@ reference the gate filtered out does not even get its kind and path into the use
 session log lives inside the vault, and recording the path would write the private path back
 to disk.
 
+**An agent outside the app reads through the same funnel.** `vemry mcp <vault>` (below,
+"The MCP server") offers a subset of `execute_read_tool`'s tools and calls that executor
+itself, so point 1 holds for it word for word, and it has no write path for point 2 to
+guard. It is not a seventh way in so much as the first one, reached from another process.
+
 ### When privacy changes
 
 A change takes effect at once, however it is made: the marking commands; an external edit of
@@ -1040,6 +1045,36 @@ sidecar (`history_fork_cut`).
 The offline evals (`cargo test -p vemry-agent --test evals`) check what needs no provider:
 citations resolve, sources carry the right verdict, the plan is state rather than prose,
 tools succeed, and no write slips past the gate.
+
+## The MCP server
+
+`vemry mcp <vault folder>` runs the application's executable as a Model Context Protocol
+server on stdio instead of as the app (`src-tauri/src/mcp.rs`): decided at the top of
+`run()`, before a window, the settings or any HTTP client exists. It is for an agent
+outside vemry — a coding agent that should build from the requirements and decisions
+written in the vault — and it replaces pointing that agent at the vault's folder, where
+it would read every file, private ones included.
+
+- **The tools are the in-app agent's read tools**: the same definitions
+  (`tool_defs`) and the same executor (`execute_read_tool`), cut down to the eleven that
+  need nothing but the vault (notes, blocks, queries, links, recent changes, file names,
+  clips). No write tool, no session tool, no `read_skill`, no `read_file`. A test checks
+  that every tool offered is one the agent defines and that none is a write.
+- **Privacy is the agent's**: a private note is a missing note, a private block is cut
+  out of what is read, in the wording a missing one gets (see "Privacy isolation").
+- **It writes nothing**: the vault is opened with `Vault::open_read_only` — no history
+  pruning, no ledger compaction, no block-time cache written — because the app may be
+  running beside it and owns that housekeeping. The index is rescanned before a call
+  when the last scan is two seconds old; there is no watcher.
+- **It is not a network exit**: the transport is the pipe to the process that started
+  it. What that agent then does with what it read is the agent's matter, as it is for
+  any file the user hands a tool.
+- **The way back is the user's**: what a coding agent did returns to the vault as it
+  did before, pasted into *Implementation brief* and written through the permission gate.
+
+The palette's *Copy MCP configuration for this vault* (also in Settings › Skills &
+scripts) puts the `mcpServers` entry on the clipboard: this executable, `mcp`, the vault's
+folder. Nothing is registered anywhere by the app itself.
 
 ## Programmability
 

@@ -112,6 +112,7 @@ export const SETTINGS: SettingEntry[] = [
   { id: "skills.focus", page: "skills", label: "settings.skillsFocus", hint: "settings.skillsFocusHint", keywords: "方法 技能 模板 产品 研读 研究 method skill template product study research focus" },
   { id: "skills.skills", page: "skills", label: "settings.skills", hint: "settings.skillsHint", keywords: "技能 skill", jump: true },
   { id: "skills.typeExamples", page: "skills", label: "settings.typeExamples", hint: "settings.typeExamplesHint", keywords: "块类型 block type 示例 example", jump: true },
+  { id: "skills.mcp", page: "skills", label: "settings.mcp", hint: "settings.mcpHint", keywords: "mcp 编码 编程 agent coding claude cursor 只读 read-only server 服务" },
   { id: "skills.scripts", page: "skills", label: "settings.userScripts", hint: "settings.userScriptsHint", keywords: "脚本 script js", jump: true },
 ];
 

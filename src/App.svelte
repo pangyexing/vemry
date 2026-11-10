@@ -21,6 +21,7 @@
   import { translate } from "$lib/stores/translate.svelte";
   import { toast } from "$lib/stores/toast.svelte";
   import { copyNoteRich, notePageHtml } from "$lib/exportnote";
+  import { copyText } from "$lib/copytext";
   import { waiting } from "$lib/stores/waiting.svelte";
   import { clipTarget } from "$lib/stores/clipTarget.svelte";
   import { prefs } from "$lib/stores/prefs.svelte";
@@ -616,6 +617,19 @@
   registerCommand({ id: "rename-vault", group: "vault", ...needsVault, run: renameVaultFlow });
   registerCommand({ id: "manage-vaults", group: "vault", run: () => { vaultManager.open = true; } });
   registerCommand({ id: "open-example-vault", group: "vault", run: exampleVaultFlow });
+  registerCommand({
+    // The vault handed to a coding agent, read-only and behind the same privacy as the AI
+    // here (src-tauri's mcp.rs): what its MCP settings need, on the clipboard
+    id: "copy-mcp-config", group: "vault", ...needsVault,
+    run: async () => {
+      try {
+        if (await copyText(await api.mcpConfig())) toast.push(t("app.mcpCopied"));
+        else toast.push(t("fileTree.copyFailed"), "error");
+      } catch (e) {
+        toast.push(String(e), "error");
+      }
+    },
+  });
   registerCommand({
     id: "new-note", hotkey: k("Mod+N"), group: "note", ...needsVault,
     run: () => { paletteMode = "new-note"; },

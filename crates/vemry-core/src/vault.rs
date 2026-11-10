@@ -171,7 +171,22 @@ impl Vault {
     }
 
     pub fn open(root: impl Into<PathBuf>) -> Result<Vault> {
-        let root = Vault::canonical_root(&root.into())?;
+        Self::open_as(root.into(), false)
+    }
+
+    /// Open a vault to read it and nothing else: the index, the search and the
+    /// privacy scope are built as `open` builds them, and nothing under the root is
+    /// written or removed — old history snapshots are not pruned, the provenance
+    /// ledger is not compacted, the block-time cache is never saved (a later `rescan`
+    /// included). For a second reader beside the app (the MCP server of src-tauri's
+    /// mcp.rs): the app owns the vault's housekeeping, and a reader that also did it
+    /// would race the app for the same files.
+    pub fn open_read_only(root: impl Into<PathBuf>) -> Result<Vault> {
+        Self::open_as(root.into(), true)
+    }
+
+    fn open_as(root: PathBuf, read_only: bool) -> Result<Vault> {
+        let root = Vault::canonical_root(&root)?;
 
         let rel_paths: Vec<PathBuf> = WalkDir::new(&root)
             .follow_links(false)
@@ -198,7 +213,11 @@ impl Vault {
             self_file_writes: HashMap::new(),
             privacy_flipped: false,
         };
-        vault.history.prune_old();
+        if read_only {
+            vault.times.freeze();
+        } else {
+            vault.history.prune_old();
+        }
         // Stamped but not saved: opening leaves no trace in a directory that is
         // merely being browsed, and the stamps are recomputed identically next time
         for note in &mut notes {
@@ -207,9 +226,11 @@ impl Vault {
             vault.search.index_note(&note.id, note.effective_title(), &note.raw);
         }
         // The live hash set is only computed when the ledger is large enough to compact
-        vault.provenance = ProvenanceLedger::load(&vault.root, || {
-            notes.iter().flat_map(|n| provenance::live_hashes(&n.raw, &n.blocks)).collect()
-        });
+        vault.provenance = if read_only {
+            ProvenanceLedger::read(&vault.root)
+        } else {
+            ProvenanceLedger::load(&vault.root, || notes.iter().flat_map(|n| provenance::live_hashes(&n.raw, &n.blocks)).collect())
+        };
         Ok(vault)
     }
 
@@ -1775,6 +1796,27 @@ fn note_from_raw(root: &Path, rel: &Path, raw: String) -> Result<Note> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_read_only_open_leaves_every_file_under_the_root_as_it_was() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join(".vemry/history/Old.md")).unwrap();
+        // a snapshot far older than the history keeps: an ordinary open would prune it
+        let stale = dir.path().join(".vemry/history/Old.md/20200101-000000-000-editor.md");
+        fs::write(&stale, "old text").unwrap();
+        fs::write(dir.path().join("Note.md"), "# Note\n\n- [ ] a task\n").unwrap();
+        let mut vault = Vault::open_read_only(dir.path()).unwrap();
+        assert_eq!(vault.index().note_count(), 1);
+        fs::write(dir.path().join("Second.md"), "# Second\n").unwrap();
+        vault.rescan().unwrap();
+        assert_eq!(vault.index().note_count(), 2);
+        assert!(stale.exists(), "history is the app's to prune");
+        assert!(!dir.path().join(".vemry/block-times.json").exists(), "the block-time cache is the app's to write");
+        // the same folder opened the ordinary way does its housekeeping
+        drop(vault);
+        Vault::open(dir.path()).unwrap();
+        assert!(!stale.exists());
+    }
+
     /// The glue layer supplies the real header from the catalog; tests only need
     /// something stable to assert against.
     const TEST_MEMORY_HEADER: &str = "# VEMRY.md\n";

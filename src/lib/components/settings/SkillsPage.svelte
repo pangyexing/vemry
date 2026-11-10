@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, type SkillEntry, type TypeExample } from "$lib/api";
+  import { executeCommand } from "$lib/commands/registry";
   import { t } from "$lib/i18n/i18n.svelte";
   import { isImeKeydown } from "$lib/ime";
   import { scaffold } from "$lib/scaffold";
@@ -155,6 +156,10 @@
       </ul>
     </SettingRow>
   {/if}
+  <!-- The vault for an agent outside the app: the button is the palette's command, so the two cannot differ -->
+  <SettingRow id="skills.mcp">
+    <button {@attach rowControl} class="btn small" onclick={() => void executeCommand("copy-mcp-config")}>{t("settings.mcpCopy")}</button>
+  </SettingRow>
   <SettingRow id="skills.scripts" block>
     <div class="head-actions">
       <button class="btn small" onclick={() => withRefresh(() => api.scriptsReload())}>{t("settings.reloadScripts")}</button>

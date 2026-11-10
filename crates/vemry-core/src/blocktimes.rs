@@ -63,6 +63,8 @@ pub struct BlockTimes {
     dirty: bool,
     /// When the file was last written, for `save`'s throttle.
     last_save: Option<Instant>,
+    /// Set by `freeze`: the cache is never written.
+    frozen: bool,
 }
 
 impl BlockTimes {
@@ -81,7 +83,13 @@ impl BlockTimes {
                     .collect()
             })
             .unwrap_or_default();
-        BlockTimes { path, notes, dirty: false, last_save: None }
+        BlockTimes { path, notes, dirty: false, last_save: None, frozen: false }
+    }
+
+    /// Never write the cache from here on: for a vault opened only to be read
+    /// (`Vault::open_read_only`). The stamps are still computed in memory.
+    pub fn freeze(&mut self) {
+        self.frozen = true;
     }
 
     /// Stamp every block of a freshly parsed note: a block whose key was seen
@@ -157,7 +165,7 @@ impl BlockTimes {
     /// `.vemry` (see `Vault::meta_dir`). A failed write is not an error: the
     /// table is a cache and the next successful save carries everything.
     pub fn flush(&mut self, create: bool) {
-        if !self.dirty {
+        if !self.dirty || self.frozen {
             return;
         }
         let Some(dir) = self.path.parent() else { return };
