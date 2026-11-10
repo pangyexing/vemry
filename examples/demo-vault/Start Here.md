@@ -5,17 +5,32 @@ tags: [meta]
 
 # Start Here
 
-This is one learner's vault, the week of 24 to 30 September 2026. They are reading *Attention Is All You Need* a chapter at a time, rebuilding its attention block before presenting it at Friday's group meeting, keeping what they learn on cards, and following one sceptical thread: whether attention weights explain anything. Every file is plain Markdown; open the folder in any editor and it is all there.
+This is one learner's vault, the week of 24 to 30 September 2026. They are reading *Attention Is All You Need* a chapter at a time, rebuilding its attention block before presenting it at Friday's group meeting, keeping what they learn on cards, following one sceptical thread, whether attention weights explain anything, and sketching a small tool for the reading group out of those cards. Every file is plain Markdown; open the folder in any editor and it is all there.
 
 The dates read from Wednesday 30 September.
 
 ## What is where
 
+If you are here to study:
+
 - [[Attention Is All You Need]]: the paper under study, as *Study a paper* leaves it. The source in blocks, three chapters at three stages, two experiments you can run, and [[papers/vaswani-2017/cards|the cards]] made from the gaps in a retelling
-- [[Reproducing the Transformer]]: the project. Its tasks fill Agenda and the Board; its decision and its hypothesis are typed blocks
-- [[Is attention explanation]]: a research thread. Claims, and the evidence notes that point at them; one claim has nothing behind it yet
 - [[Remembering longer]]: why the cards work, with a passage clipped from [[Ebbinghaus 1885, Chapter 7]] and a handout read in translation, [[遗忘曲线与间隔重复]]
 - [[Reading Queue]]: what is read, what is in progress, what waits
+
+If you are here to research:
+
+- [[Is attention explanation]]: a research thread. Claims, and the evidence notes that point at them; one claim has nothing behind it yet
+- [[Open Questions]]: what the paper and the thread leave open
+
+If you are here to build a product:
+
+- [[Group Quiz]]: a small product's spec. Requirements, decisions and an open question as typed blocks, a hypothesis with its review date, and one iteration's tasks
+- [[Reading group 2026-09-25]]: the feedback behind its decisions, as evidence pointing at them
+- [[Brief v0.1]]: the brief handed to a coding agent, and what came back from it
+
+And every day:
+
+- [[Reproducing the Transformer]]: the project. Its tasks fill Agenda and the Board; its decision and its hypothesis are typed blocks
 - [[inbox]]: quick captures from the desktop and from a phone, not filed yet
 - [[2026-09-30]]: today's journal
 - `private/`: a privacy zone. You can read it; the AI cannot see it at all
@@ -32,6 +47,7 @@ The dates read from Wednesday 30 September.
 8. Open the Review view: five cards are due, two of them left by that check
 9. Open the Board and tick a task: the line in [[Reproducing the Transformer]] changes with it
 10. Open Session Replay: a retelling checked and turned into cards, an edit refused at the gate that never reached the file, and the inbox being filed
+11. Open the Claims view: the decisions of [[Group Quiz]] stand beside the research claims, two with the group's feedback behind them and one with nothing yet. Then open the Board and group it by `iteration`
 
 ## Where to look
 

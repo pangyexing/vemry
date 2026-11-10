@@ -12,6 +12,8 @@ This file is injected into the AI agent's system prompt: it is the constitution 
 - `research/` — one note per question; claims carry `^id` so evidence can point at them
 - `research/evidence/` — one note per source; each finding is a `> [!evidence]` with `supports:`
 - `projects/` — things with a next action; tasks live here and in the journal, not in research notes
+- `product/` — one note per product: requirements, decisions and open questions as typed blocks, an iteration as a field on the block (`iteration:: v0.1`); a brief for a coding agent sits beside its spec
+- `product/feedback/` — what people said, one note per occasion; each remark is a `> [!evidence]` with `supports:` pointing at the decision it bears on
 - `journal/` — one note per day, `YYYY-MM-DD.md`
 - `clips/` — saved web pages, written by the clipper, not by hand
 - `handouts/` — material other people wrote, kept as it came, in its own language

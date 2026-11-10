@@ -54,4 +54,31 @@ mod tests {
         drop(vault);
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    /// The example is what a first launch is shown: every link in it leads somewhere,
+    /// and each of the three kinds of work it holds is wired the way its views read it.
+    #[test]
+    fn the_example_is_whole() {
+        use vemry_core::{parse_field_filter, BlockKindFilter, BlockQuery};
+        let dir = std::env::temp_dir().join(format!("vemry-example-whole-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        write_to(&dir).unwrap();
+        let vault = vemry_core::Vault::open(&dir).unwrap();
+        let audit = vault.audit_links(None);
+        assert!(audit.unresolved.is_empty(), "{:?}", audit.unresolved);
+        assert!(audit.dangling_supports.is_empty(), "{:?}", audit.dangling_supports);
+        assert!(audit.dangling_anchors.is_empty(), "{:?}", audit.dangling_anchors);
+        let count = |q: BlockQuery| vault.index().query(&q).len();
+        let of = |kind, note: &str| BlockQuery { kind: Some(kind), note: Some(note.into()), ..Default::default() };
+        // study: the paper's deck; research: claims with evidence pointing at them
+        assert!(count(BlockQuery { tag: Some("card".into()), ..Default::default() }) >= 3);
+        assert_eq!(count(of(BlockKindFilter::Claim, "research/Is attention explanation.md")), 4);
+        // product: three decisions (indexed as claims), the feedback behind two of them, one iteration's tasks
+        assert_eq!(count(of(BlockKindFilter::Claim, "product/Group Quiz.md")), 3);
+        assert_eq!(count(of(BlockKindFilter::Evidence, "product/feedback/Reading group 2026-09-25.md")), 3);
+        let iteration = BlockQuery { kind: Some(BlockKindFilter::Task), field: vec![parse_field_filter("iteration = v0.1").unwrap()], ..Default::default() };
+        assert_eq!(count(iteration), 6);
+        drop(vault);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

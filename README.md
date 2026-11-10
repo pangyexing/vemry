@@ -183,9 +183,11 @@ with no filesystem, no network and no processes.
    files, so there is nothing to clone. It is one learner's week in September 2026, the same story
    the website tells: a paper read in chapters, with two experiments you can run and
    the cards a checked retelling left; a project with its tasks; a research thread
-   with its claims and evidence; a page clipped from the web and a handout to read
-   in translation; an inbox of captures from a desktop and a phone; a journal, three
-   recorded AI sessions and a private folder. Its *Start Here* note is the tour.
+   with its claims and evidence; a small product's spec, with the feedback behind its
+   decisions and the brief handed to a coding agent; a page clipped from the web and a
+   handout to read in translation; an inbox of captures from a desktop and a phone; a
+   journal, three recorded AI sessions and a private folder. Its *Start Here* note is
+   the tour, with a way in for study, for research and for product work.
 3. **Choose how the AI runs** (optional). Settings → AI. To bring your own key, add
    providers under *Your providers*: any OpenAI-compatible endpoint, its key, and the
    model ids it serves. Zhipu is there from the start; presets add DeepSeek, OpenAI,
