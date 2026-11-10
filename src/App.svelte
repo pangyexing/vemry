@@ -545,12 +545,15 @@
   /** Create a vault: the save dialog is used as "choose a location and name a new directory" —
    *  the path it returns usually does not exist, the Rust side only accepts one that does not
    *  exist or is empty, and picking a directory with data by mistake is an error rather than
-   *  silently becoming "open". The vault's name is asked next, starting as the new folder's. */
+   *  silently becoming "open". The vault's name is asked next, starting as the new folder's,
+   *  together with what it starts from; a template's starter note is opened once it exists. */
   async function createVaultFlow() {
     const target = await saveDialog({ title: t("app.newVaultTitle"), defaultPath: t("app.newVaultDefaultName") });
     if (typeof target !== "string") return;
-    const name = await vaultDialog.ask("create", target, folderName(target));
-    if (name !== null) await vault.createVault(target, name);
+    const answer = await vaultDialog.askCreate(target, folderName(target));
+    if (!answer) return;
+    const start = await vault.createVault(target, answer.name, answer.template);
+    if (start) await vault.openFile(start);
   }
 
   /** Open the example vault: the app carries its files, and this writes them into a new folder

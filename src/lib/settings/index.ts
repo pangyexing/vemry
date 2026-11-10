@@ -107,6 +107,7 @@ export const SETTINGS: SettingEntry[] = [
   { id: "privacy.rules", page: "privacy", label: "settings.privacyRules", hint: "settings.privacyRulesHint", keywords: "隐私 privacy private 规则 rules", jump: true },
   { id: "privacy.marked", page: "privacy", label: "settings.privacyMarkedNotes", hint: "settings.privacyMarkedHint", keywords: "隐私 privacy private", jump: true },
 
+  { id: "skills.focus", page: "skills", label: "settings.skillsFocus", hint: "settings.skillsFocusHint", keywords: "方法 技能 模板 产品 研读 研究 method skill template product study research focus" },
   { id: "skills.skills", page: "skills", label: "settings.skills", hint: "settings.skillsHint", keywords: "技能 skill", jump: true },
   { id: "skills.typeExamples", page: "skills", label: "settings.typeExamples", hint: "settings.typeExamplesHint", keywords: "块类型 block type 示例 example", jump: true },
   { id: "skills.scripts", page: "skills", label: "settings.userScripts", hint: "settings.userScriptsHint", keywords: "脚本 script js", jump: true },

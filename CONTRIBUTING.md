@@ -114,10 +114,23 @@ Tab, Shift-Tab and Enter in its source, the rendered table's add bars, the Table
 of the context menu on a rendered cell, and the palette's table commands — in a scratch
 vault, going back to yours before it ends.
 
+`onboarding` drives what a first launch meets: the welcome page's way into the example
+vault, the new-vault dialog's templates, a vault created for product work (its starter
+note, its block types, the methods the research panel leads with, the model setup when
+nothing can be sent to), and a rename in the file tree taking its links along and giving
+them back on undo. The welcome page is part of the pass only on a profile with no vault
+yet, which is what the fresh profile below gives.
+
 A debug build shares the app-config directory with an installed vemry, so back up its
 `settings.json` first if you go back and forth between the two — and its `account.json`
 before pointing `VEMRY_API_BASE` anywhere: a server that does not know the device token
-answers 401, and the app then forgets the sign-in.
+answers 401, and the app then forgets the sign-in. Or give the debug build a profile of
+its own: the config directory follows the bundle identifier, so another identifier is a
+fresh install that never touches the real one.
+
+```bash
+VEMRY_PROBE=onboarding,exit pnpm tauri dev --config '{"identifier":"app.vemry.devprobe"}'
+```
 
 ## Principles (a PR is reviewed against these)
 

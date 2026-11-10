@@ -1223,7 +1223,7 @@
     void welcome;
     refreshSkills();
   });
-  const welcomeGroups = $derived(groupSkills(skills));
+  const welcomeGroups = $derived(groupSkills(skills, prefs.vaultFocus));
   /** The secondary scenes (daily, product) unfolded on the welcome; folded to start, and kept as the user left it while the panel lives. */
   let welcomeMoreOpen = $state(false);
   const welcomeShown = $derived(welcomeMoreOpen ? welcomeGroups : welcomeGroups.filter((g) => !g.secondary));

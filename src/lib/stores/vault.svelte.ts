@@ -3,7 +3,7 @@ import { t, tn } from "$lib/i18n/i18n.svelte";
 import { tick, untrack } from "svelte";
 import { confirm } from "@tauri-apps/plugin-dialog";
 import type { UnlistenFn } from "@tauri-apps/api/event";
-import { api, onVaultEvent, type EditorSelection, type NoteSummary, type Origin, type PendingNote, type RecentVault, type VaultEvent, type VaultInfo } from "$lib/api";
+import { api, onVaultEvent, type EditorSelection, type NoteSummary, type Origin, type PendingNote, type RecentVault, type VaultEvent, type VaultInfo, type VaultTemplate } from "$lib/api";
 import { agent } from "$lib/stores/agent.svelte";
 import { clips } from "$lib/stores/clips.svelte";
 import { prefs } from "$lib/stores/prefs.svelte";
@@ -713,11 +713,18 @@ class VaultStore {
   }
 
   /** Create a vault (a path that does not exist or an empty directory → the .vemry
-   *  skeleton plus the VEMRY.md template) with the name the user gave it; once Rust has
-   *  created it, it goes through the same chain as vault_open, so everything after
-   *  entering matches opening exactly. */
-  async createVault(path: string, name: string) {
-    await this.enterVault(() => api.vaultCreate(path, name));
+   *  skeleton plus the VEMRY.md template, and what `template` adds) with the name the
+   *  user gave it; once Rust has created it, it goes through the same chain as
+   *  vault_open, so everything after entering matches opening exactly. Returns the
+   *  template's starter note, or null (a blank vault, or one that was not entered). */
+  async createVault(path: string, name: string, template: VaultTemplate = "blank"): Promise<string | null> {
+    let start: string | null = null;
+    await this.enterVault(async () => {
+      const made = await api.vaultCreate(path, name, template);
+      start = made.start_note;
+      return made.vault;
+    });
+    return this.root && !this.error ? start : null;
   }
 
   /** Create the example vault the app carries at `path` (the same acceptance rule as a new

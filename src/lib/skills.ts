@@ -6,17 +6,23 @@
 import { t, hasKey } from "$lib/i18n/i18n.svelte";
 import type { SkillEntry } from "$lib/api";
 
-/** The scenes the welcome groups the built-ins by, in the order they are shown; the names
- *  inside a scene are in the order of use, not alphabetical. A vault's own skills form the
- *  last group. The study scenes come first and are always open; the day-to-day and
- *  product scenes are `secondary` — the welcome folds them behind one "more" button,
- *  since a study workbench's first screen should not lead with sprint planning. */
-const SKILL_GROUPS: { id: "research" | "daily" | "product" | "tidy"; names: string[]; secondary?: boolean }[] = [
-  { id: "research", names: ["study", "research", "tutor"] },
-  { id: "tidy", names: ["tidy-note", "tidy", "tidy-inbox"] },
-  { id: "daily", names: ["daily-start", "daily-close", "weekly-report", "meeting-actions"], secondary: true },
-  { id: "product", names: ["prd", "feedback-triage", "decision-log", "iteration-plan", "retro", "brief"], secondary: true },
-];
+/** The scenes the welcome groups the built-ins by; the names inside a scene are in the
+ *  order of use, not alphabetical. A vault's own skills form a group of their own. */
+type Scene = "research" | "daily" | "product" | "tidy";
+const SKILL_GROUPS: Record<Scene, string[]> = {
+  research: ["study", "research", "tutor"],
+  tidy: ["tidy-note", "tidy", "tidy-inbox"],
+  daily: ["daily-start", "daily-close", "weekly-report", "meeting-actions"],
+  product: ["prd", "feedback-triage", "decision-log", "iteration-plan", "retro", "brief"],
+};
+/** Which scenes the welcome leads with, by what the vault is for (`prefs.vaultFocus`), and
+ *  which it folds behind one "more" button: sixteen methods at once is a wall, and the
+ *  ones a vault is not for should not stand in front of the ones it is. The order within
+ *  each list is the order shown. */
+const SCENE_ORDER: Record<string, { open: Scene[]; folded: Scene[] }> = {
+  "": { open: ["research", "tidy"], folded: ["daily", "product"] },
+  product: { open: ["product", "daily", "tidy"], folded: ["research"] },
+};
 
 /** Which layer a row is, as the UI names it: a built-in, a vault's own skill, or a
  *  customised copy shadowing a built-in. Settings and the `/` picker must agree —
@@ -56,22 +62,28 @@ export function skillDesc(s: SkillEntry): string {
   return catalogued(s, "desc") ?? s.description;
 }
 
-/** The enabled skills by scene: the built-in groups (skills still enabled, in the scene's
- *  order), then the vault's own under "this vault". A group with nothing in it is left out. */
-export function groupSkills(skills: SkillEntry[]): { label: string; skills: SkillEntry[]; secondary: boolean }[] {
+/** The enabled skills by scene, for a vault with this focus: the built-in groups (skills
+ *  still enabled, in the scene's order), then the vault's own under "this vault". A group
+ *  with nothing in it is left out. */
+export function groupSkills(skills: SkillEntry[], focus = ""): { label: string; skills: SkillEntry[]; secondary: boolean }[] {
   const byName = new Map(skills.map((s) => [s.name, s]));
   const placed = new Set<string>();
   const out: { label: string; skills: SkillEntry[]; secondary: boolean }[] = [];
-  for (const g of SKILL_GROUPS) {
-    const members = g.names.flatMap((n) => {
+  const order = SCENE_ORDER[focus] ?? SCENE_ORDER[""];
+  const add = (scene: Scene, secondary: boolean) => {
+    const members = SKILL_GROUPS[scene].flatMap((n) => {
       const s = byName.get(n);
       if (!s) return [];
       placed.add(n);
       return [s];
     });
-    if (members.length) out.push({ label: t(`skillGroup.${g.id}`), skills: members, secondary: !!g.secondary });
-  }
+    if (members.length) out.push({ label: t(`skillGroup.${scene}`), skills: members, secondary });
+  };
+  for (const scene of order.open) add(scene, false);
+  const lead = out.length;
+  for (const scene of order.folded) add(scene, true);
+  // The vault's own stand with the scenes it leads with, ahead of the fold: they were written for this vault
   const rest = skills.filter((s) => !placed.has(s.name));
-  if (rest.length) out.push({ label: t("skillGroup.vault"), skills: rest, secondary: false });
+  if (rest.length) out.splice(lead, 0, { label: t("skillGroup.vault"), skills: rest, secondary: false });
   return out;
 }

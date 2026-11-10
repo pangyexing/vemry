@@ -320,13 +320,109 @@ fn dir_effectively_empty(dir: &std::path::Path) -> bool {
 /// "open", or a user who picked a real directory by mistake would think the vault
 /// was empty.
 #[tauri::command]
-pub fn vault_create(app: AppHandle, state: State<'_, AppState>, path: String, name: String) -> Result<VaultInfo, String> {
+pub fn vault_create(app: AppHandle, state: State<'_, AppState>, path: String, name: String, template: Option<String>) -> Result<VaultCreated, String> {
     let p = std::path::Path::new(&path);
     new_vault_dir(p)?;
-    std::fs::create_dir_all(p.join(".vemry")).map_err(|e| e.to_string())?;
+    let meta = p.join(".vemry");
+    std::fs::create_dir_all(&meta).map_err(|e| e.to_string())?;
     // The emptiness check guarantees this overwrites no existing VEMRY.md (its name is neither hidden nor clutter)
     std::fs::write(p.join("VEMRY.md"), memory_template(&app)).map_err(|e| e.to_string())?;
-    vault_open(app, state, path, Some(name))
+    let template = VaultTemplate::parse(template.as_deref());
+    let types = crate::type_templates::starter_types(template.types());
+    if !types.is_empty() {
+        let dir = p.join(vemry_core::vault::TYPES_DIR);
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        for (file, body) in types {
+            std::fs::write(dir.join(file), body).map_err(|e| e.to_string())?;
+        }
+    }
+    let lang = crate::i18n::resolve(settings::load(&app).language);
+    let start_note = match template.starter(lang) {
+        Some(body) => {
+            let file = format!("{}.md", crate::i18n::t(lang, "starter.name"));
+            std::fs::write(p.join(&file), body).map_err(|e| e.to_string())?;
+            Some(file)
+        }
+        None => None,
+    };
+    if template == VaultTemplate::Product {
+        config_set_at(&meta, FOCUS_KEY, serde_json::Value::String(FOCUS_PRODUCT.into()))?;
+    }
+    let vault = vault_open(app, state, path, Some(name))?;
+    Ok(VaultCreated { vault, start_note })
+}
+
+/// A vault as created, and the starter note its template wrote (none for a blank one).
+#[derive(Serialize)]
+pub struct VaultCreated {
+    pub vault: VaultInfo,
+    pub start_note: Option<String>,
+}
+
+/// What a new vault is created for. A template is a starting point and nothing more:
+/// the block types its notes use, one starter note in the reader's language, and —
+/// for product work — which methods the research panel leads with. Every part is an
+/// ordinary file or config key the user can change afterwards; nothing about the
+/// vault is locked to its template.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum VaultTemplate {
+    Blank,
+    Study,
+    Research,
+    Product,
+}
+
+impl VaultTemplate {
+    /// An unknown or missing name is a blank vault: the frontend's list and this one
+    /// cannot disagree into an error.
+    fn parse(name: Option<&str>) -> Self {
+        match name {
+            Some("study") => Self::Study,
+            Some("research") => Self::Research,
+            Some("product") => Self::Product,
+            _ => Self::Blank,
+        }
+    }
+
+    /// The block type files under `.vemry/types/` the template installs.
+    fn types(self) -> &'static [&'static str] {
+        match self {
+            Self::Blank => &[],
+            Self::Study => &["chapter.md", "card.md"],
+            Self::Research => &["question.md", "hypothesis.md"],
+            Self::Product => &["requirement.md", "decision.md", "question.md", "hypothesis.md"],
+        }
+    }
+
+    /// The starter note's text: the catalog's, with the methods and views it points
+    /// at named as the interface names them.
+    fn starter(self, lang: crate::i18n::Lang) -> Option<String> {
+        let t = |key: &str| crate::i18n::t(lang, key);
+        Some(match self {
+            Self::Blank => return None,
+            Self::Study => crate::i18n::tf(lang, "starter.study", &[("study", &t("skill.study.title")), ("review", &t("view.review"))]),
+            Self::Research => crate::i18n::tf(lang, "starter.research", &[("research", &t("skill.research.title")), ("claims", &t("view.claims"))]),
+            Self::Product => crate::i18n::tf(
+                lang,
+                "starter.product",
+                &[("prd", &t("skill.prd.title")), ("plan", &t("skill.iteration-plan.title")), ("board", &t("view.kanban"))],
+            ),
+        })
+    }
+}
+
+/// The key in .vemry/config.json naming which methods the research panel leads
+/// with in this vault. It travels with the vault: it describes what the vault is
+/// for, not a consent. Absent = study and research, the default.
+const FOCUS_KEY: &str = "focus";
+const FOCUS_PRODUCT: &str = "product";
+
+/// The vault's focus as the settings serve it: "product", or "" for the default.
+fn vault_focus(vault: &Vault) -> String {
+    match vault_config_get(vault, FOCUS_KEY).as_ref().and_then(|v| v.as_str()) {
+        Some(FOCUS_PRODUCT) => FOCUS_PRODUCT.into(),
+        _ => String::new(),
+    }
 }
 
 /// What "create" accepts as a place for a new vault: a path that does not exist
@@ -1270,6 +1366,9 @@ pub struct SettingsView {
     pub capture_target: settings::CaptureTarget,
     pub capture_pinned_path: String,
     pub capture_pinned_heading: String,
+    /// Which methods the research panel leads with in the open vault: "product", or
+    /// "" for study and research (`focus` in its `.vemry/config.json`, like the pin).
+    pub vault_focus: String,
     /// The vault a capture from a phone lands in (None = the open vault; settings.rs).
     pub inbox_vault: Option<String>,
     /// The last landing of captures from a phone (derived and read-only; settings.rs).
@@ -1321,6 +1420,8 @@ pub struct SettingsUpdate {
     /// The open vault's pin (see SettingsView); ignored with no vault open.
     pub capture_pinned_path: Option<String>,
     pub capture_pinned_heading: Option<String>,
+    /// The open vault's focus (see SettingsView); ignored with no vault open.
+    pub vault_focus: Option<String>,
     /// "" = the open vault (a partial update cannot say "clear" with a nested Option).
     pub inbox_vault: Option<String>,
     pub tray_resident: Option<bool>,
@@ -1338,7 +1439,10 @@ fn memory_template(app: &AppHandle) -> String {
 pub fn settings_get(app: AppHandle) -> SettingsView {
     let s = settings::load(&app);
     let state = app.state::<AppState>();
-    let pin = state.vault.lock().unwrap().as_ref().map(capture_pin).unwrap_or_default();
+    let (pin, vault_focus) = {
+        let guard = state.vault.lock().unwrap();
+        (guard.as_ref().map(capture_pin).unwrap_or_default(), guard.as_ref().map(vault_focus).unwrap_or_default())
+    };
     let chat = s.chat();
     let web_search_available = chat.config.web_search_available();
     let web_search_active = s.web_search_active();
@@ -1390,6 +1494,7 @@ pub fn settings_get(app: AppHandle) -> SettingsView {
         capture_target: s.capture_target,
         capture_pinned_path: pin.path,
         capture_pinned_heading: pin.heading,
+        vault_focus,
         inbox_vault: s.inbox_vault,
         inbox_last_landed: s.inbox_last_landed,
         tray_resident: s.tray_resident,
@@ -1510,6 +1615,18 @@ pub fn settings_set(app: AppHandle, update: SettingsUpdate) -> Result<(), String
                 pin_refused = capture_pin_set(vault, &pin)
                     .err()
                     .map(|e| crate::i18n::tf(crate::i18n::current(), "ipc.capturePinFailed", &[("error", &e)]));
+            }
+        }
+    }
+    // The focus is the open vault's too, and travels the same road as the pin
+    if let Some(v) = update.vault_focus {
+        let state = app.state::<AppState>();
+        let guard = crate::lock(&state.vault);
+        if let Some(vault) = guard.as_ref() {
+            let value = if v == FOCUS_PRODUCT { serde_json::Value::String(v) } else { serde_json::Value::Null };
+            // A refusal (a read-only vault) is returned with the pin's, after the rest has landed
+            if vault_focus(vault) != value.as_str().unwrap_or_default() {
+                pin_refused = pin_refused.or(vault_config_set(vault, FOCUS_KEY, value).err());
             }
         }
     }
@@ -2704,6 +2821,28 @@ pub fn privacy_rule_remove(app: AppHandle, state: State<'_, AppState>, line: Str
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_template_installs_its_block_types_and_names_what_the_interface_names() {
+        use super::VaultTemplate as T;
+        assert_eq!(T::parse(None), T::Blank);
+        assert_eq!(T::parse(Some("nonsense")), T::Blank);
+        assert_eq!(T::parse(Some("product")), T::Product);
+        assert!(T::Blank.starter(crate::i18n::Lang::En).is_none());
+        for template in [T::Study, T::Research, T::Product] {
+            // every file the template names is one the app carries
+            let files = crate::type_templates::starter_types(template.types());
+            assert_eq!(files.len(), template.types().len(), "{template:?}");
+            for lang in crate::i18n::LANGS {
+                let text = template.starter(lang).unwrap();
+                // a placeholder left in the note would be a brace the reader sees
+                assert!(!text.contains('{') && !text.contains('}'), "{template:?} {lang:?}: {text}");
+                assert!(text.starts_with("# ") && text.contains("- [ ] "), "{template:?} {lang:?}");
+            }
+        }
+        let study = T::Study.starter(crate::i18n::Lang::En).unwrap();
+        assert!(study.contains(&crate::i18n::t(crate::i18n::Lang::En, "skill.study.title")));
+    }
+
     use super::decode_path_header;
 
     /// vault_create's emptiness check: hidden entries do not count, and unreadable counts as not empty.

@@ -1505,6 +1505,18 @@ does not exist or an empty folder), then opens it. A first launch can see the ap
 without a clone, an account or the network, and the copy is an ordinary vault from then
 on.
 
+**A new vault can start from a template.** The dialog that asks a new vault's name also
+asks what it is for — study, research, product work, or nothing — and `vault_create`
+(`VaultTemplate` in `commands.rs`) writes three ordinary things for the answer: the block
+types that kind of note uses into `.vemry/types/`, one starter note in the reader's
+language (the catalog's `starter.*`, with each method and view named as the interface
+names it), and, for product work, `focus` in `.vemry/config.json`. The focus is the one
+part the app reads back: the research panel's welcome leads with the methods of the
+vault's focus and folds the rest behind "more" (`SCENE_ORDER` in `src/lib/skills.ts`),
+and Settings › Skills & scripts changes it. It says what a vault is for, not what may be
+done in it, so it travels with the vault; a template locks nothing, and every skill
+stays one `/` away in every vault.
+
 ## Internationalisation
 
 **One generator, two complete catalogs, five overlays.** `scripts/gen-locales.py` holds

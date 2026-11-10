@@ -21,6 +21,17 @@ const TYPE_FILES: &[(&str, &str)] = &[
     ("card.md", include_str!("../../examples/demo-vault/.vemry/types/card.md")),
 ];
 
+/// The chapter type the study skill's notes carry. Not offered in Settings — the
+/// skill writes its own chapters — but a vault created for study starts with it, so
+/// the state chip and the board's grouping work before the first paper is read.
+const CHAPTER: (&str, &str) = ("chapter.md", include_str!("../../examples/demo-vault/.vemry/types/chapter.md"));
+
+/// The block types a new vault starts with, by what it was created for
+/// (`commands::VaultTemplate`): `(file name, whole file)` rows for `.vemry/types/`.
+pub fn starter_types(files: &[&str]) -> Vec<(&'static str, &'static str)> {
+    TYPE_FILES.iter().chain(std::iter::once(&CHAPTER)).filter(|(file, _)| files.contains(file)).copied().collect()
+}
+
 /// One installable example block type: the file name under `.vemry/types/`, the whole
 /// file, and the `name` and `description` read out of its own frontmatter by the type
 /// loader's own parser — so Settings can never describe a type differently from what

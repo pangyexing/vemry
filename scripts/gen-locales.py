@@ -2045,6 +2045,9 @@ add("settings.", {
     "skills": ("AI skills", "AI 技能"),
     "skillsHint": ("How the AI handles a matching task. Customise makes your own copy, used instead of the built-in.",
                    "AI 做对应任务时照着做的方法。「自定义」会生成你自己的一份，替代内置版。"),
+    "skillsFocus": ("Methods shown first", "优先展示的方法"),
+    "skillsFocusHint": ("The group the research panel opens on in this vault; the rest stay one click away.", "这个知识库的研究面板先展示哪一组方法，其余的点一下就展开。"),
+    "skillsFocusStudy": ("Study and research", "研读与研究"),
     "skillBuiltin": ("built-in", "内置"),
     "skillCustom": ("custom", "自定义"),
     "skillOverride": ("custom · shadows the built-in", "自定义 · 覆盖内置"),
@@ -2257,6 +2260,21 @@ add("history.", {
     "writer.external": ("before a change outside vemry", "被 vemry 之外的改动覆盖前"),
 })
 
+# ---------------------------------------------------------------- a new vault's starter note
+# Written once into a vault created from a template (commands.rs::vault_create), like
+# VEMRY.md's scaffold: content in the reader's language. The {placeholders} are the
+# catalog's own names for a method or a view, filled in at write time, so the note
+# cannot call them anything the interface does not.
+add("starter.", {
+    "name": ("Start Here", "从这里开始"),
+    "study": ("# Start here\n\nThis vault is set up for study: a paper or a long text read chapter by chapter, retold in your own words, with what slipped kept as cards.\n\n- [ ] Open the research panel, pick *{study}* and paste a link, or drop in a PDF\n- [ ] After a chapter, write it in your own words and ask for the retelling to be checked\n- [ ] Open {review} when cards fall due\n\nTwo block types are installed in `.vemry/types/`: chapter and card. This note is yours: change it or delete it.\n",
+              "# 从这里开始\n\n这个知识库按研读来准备：一篇论文或长文，分章读完，用自己的话复述，没记住的留成卡片。\n\n- [ ] 打开研究面板，选「{study}」，贴一个链接，或拖进一份 PDF\n- [ ] 读完一章，用自己的话写一遍，让 AI 核对这段复述\n- [ ] 卡片到期时打开「{review}」\n\n`.vemry/types/` 里已装好两种块类型：chapter 和 card。这篇笔记归你：改写或删掉都行。\n"),
+    "research": ("# Start here\n\nThis vault is set up for research: questions, claims and the evidence that bears on them, each one a block that can be cited on its own.\n\n- [ ] On an empty line type `/claim` and state something you want to test\n- [ ] Clip a source in the built-in browser, then type `/evidence` and point it at the claim\n- [ ] Open {claims}: a claim with nothing behind it says so\n\nOr open the research panel and pick *{research}*: the vault is searched first, then the web, and each source is marked verified or not.\n\nTwo block types are installed in `.vemry/types/`: question and hypothesis. This note is yours: change it or delete it.\n",
+                 "# 从这里开始\n\n这个知识库按研究来准备：问题、断言，以及支持或反驳它们的证据，每一条都是可以单独引用的块。\n\n- [ ] 在空行输入 `/claim`，写下一个想检验的说法\n- [ ] 用内置浏览器剪藏一个来源，再输入 `/evidence`，把它指向那条断言\n- [ ] 打开「{claims}」：没有证据支撑的断言会标出来\n\n也可以打开研究面板，选「{research}」：先查知识库，再查网络，每个来源都标明是否核实过。\n\n`.vemry/types/` 里已装好两种块类型：question 和 hypothesis。这篇笔记归你：改写或删掉都行。\n"),
+    "product": ("# Start here\n\nThis vault is set up for product work: requirements, decisions and open questions as blocks, next to the feedback and the meeting notes they came from.\n\n- [ ] Bring the input in: clip pages, paste feedback, capture meeting notes\n- [ ] Open the research panel, pick *{prd}* and @ that material\n- [ ] Open {board} for the tasks by state; *{plan}* picks the next iteration's\n\nFour block types are installed in `.vemry/types/`: requirement, decision, question and hypothesis. This note is yours: change it or delete it.\n",
+                "# 从这里开始\n\n这个知识库按产品工作来准备：需求、决策和开放问题都是块，旁边就是它们的来源——反馈和会议记录。\n\n- [ ] 把材料收进来：剪藏网页、贴入反馈、速记会议要点\n- [ ] 打开研究面板，选「{prd}」，用 @ 引用这些材料\n- [ ] 打开「{board}」按状态看任务；「{plan}」挑出下一个迭代要做的\n\n`.vemry/types/` 里已装好四种块类型：requirement、decision、question 和 hypothesis。这篇笔记归你：改写或删掉都行。\n"),
+})
+
 # ---------------------------------------------------------------- vault store toasts
 add("vaultStore.", {
     "fragmentMissing": ("Opened {path}; \"{fragment}\" is not in it", "已打开 {path}，其中没有「{fragment}」"),
@@ -2309,6 +2327,17 @@ add("vaultDialog.", {
     "renameTitle": ("Rename vault", "重命名知识库"),
     "name": ("Name", "名称"),
     "nameHint": ("Leave it empty to use the folder’s name", "留空则使用文件夹名"),
+    "template": ("Start from", "起步模板"),
+    "templateHint": ("A template adds a Start Here note and a few block types, and decides which methods the research panel shows first. All of it can be changed later.",
+                     "模板会放一篇起步笔记、装几种块类型，并决定研究面板先展示哪组方法。之后都能改。"),
+    "tpl.blank": ("Blank", "空白"),
+    "tpl.blankDesc": ("VEMRY.md and nothing else", "只有 VEMRY.md"),
+    "tpl.study": ("Study", "研读"),
+    "tpl.studyDesc": ("Papers and long texts in chapters, retelling, cards", "分章读论文和长文，复述，卡片"),
+    "tpl.research": ("Research", "研究"),
+    "tpl.researchDesc": ("Questions, claims and the evidence behind them", "问题、断言和背后的证据"),
+    "tpl.product": ("Product work", "产品工作"),
+    "tpl.productDesc": ("Requirements, decisions and iterations as blocks", "需求、决策和迭代，都是块"),
     "openBody": ("vemry reads every Markdown file in this folder and watches it for changes. A .vemry "
                  "folder inside marks it as a vault, so this is not asked again.",
                  "vemry 会读取这个文件夹里的所有 Markdown 文件并监听其中的变化。文件夹里会创建 .vemry "

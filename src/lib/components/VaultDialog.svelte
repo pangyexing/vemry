@@ -1,6 +1,7 @@
 <script lang="ts">
   // The vault name dialog (see stores/vaultDialog): the folder, the name it is shown by,
   // and for a folder being opened for the first time what opening it means.
+  import { VAULT_TEMPLATES } from "$lib/api";
   import { t } from "$lib/i18n/i18n.svelte";
   import { vaultDialog } from "$lib/stores/vaultDialog.svelte";
   import { folderName } from "$lib/stores/vault.svelte";
@@ -43,6 +44,21 @@
       </label>
       <small>{t("vaultDialog.nameHint")}</small>
       {#if req.mode === "open"}<p>{t("vaultDialog.openBody")}</p>{/if}
+      {#if req.mode === "create"}
+        <!-- What the vault is for: four radio rows, each a name and one line on what it brings.
+          A native radio group, so the arrow keys move the choice and Tab passes it as one stop -->
+        <fieldset class="templates">
+          <legend>{t("vaultDialog.template")}</legend>
+          {#each VAULT_TEMPLATES as tpl (tpl)}
+            <label class="tpl" class:on={vaultDialog.template === tpl}>
+              <input type="radio" name="vault-template" value={tpl} bind:group={vaultDialog.template} />
+              <span class="tpl-name">{t(`vaultDialog.tpl.${tpl}`)}</span>
+              <span class="tpl-desc">{t(`vaultDialog.tpl.${tpl}Desc`)}</span>
+            </label>
+          {/each}
+        </fieldset>
+        <small>{t("vaultDialog.templateHint")}</small>
+      {/if}
       <footer>
         <button class="btn" onclick={() => vaultDialog.answer(null)}>{t("common.cancel")}</button>
         <button class="btn primary" onclick={() => vaultDialog.answer(name)}>{t(ACTION[req.mode])}</button>
@@ -104,6 +120,53 @@
     color: var(--fg-muted);
     line-height: 1.6;
     margin-top: -6px;
+  }
+  .templates {
+    display: grid;
+    gap: 4px;
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+  legend {
+    font-size: var(--fs-sm);
+    padding: 0;
+    margin-bottom: 6px;
+  }
+  /* One row a template: the radio, its name, and what it brings in the secondary ink. The
+     whole row is the label, so a click anywhere on it chooses */
+  .tpl {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    align-items: baseline;
+    column-gap: 8px;
+    flex-direction: unset;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    cursor: default;
+  }
+  .tpl:hover {
+    background: var(--bg-hover);
+  }
+  .tpl.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .tpl input {
+    padding: 0;
+    margin: 0;
+    accent-color: var(--accent);
+    align-self: center;
+  }
+  .tpl-name {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tpl-desc {
+    font-size: var(--fs-xs);
+    color: var(--fg-muted);
+    line-height: 1.5;
   }
   footer {
     display: flex;

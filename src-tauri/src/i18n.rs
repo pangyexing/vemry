@@ -227,6 +227,10 @@ mod tests {
         "memoryFile.header",
         "memoryFile.section",
         "memoryFile.template",
+        "starter.name",
+        "starter.study",
+        "starter.research",
+        "starter.product",
         // Command errors handed back over IPC and rendered as a toast. In the order
         // of the `ipc.` table in gen-locales.py, so the two read side by side —
         // `ipc.trashFailed` is missing on purpose: the frontend is what looks that

@@ -56,6 +56,9 @@ class PrefsStore {
   captureTarget = $state<CaptureTarget>("inbox");
   capturePinnedPath = $state("");
   capturePinnedHeading = $state("");
+  /** Which methods the research panel leads with in the open vault: "product", or "" for
+   *  study and research. The vault's own (its .vemry/config.json), served with the settings. */
+  vaultFocus = $state("");
 
   /** Returns the full settings it fetched, which the startup path consumes along the way (saving a second IPC). */
   async refresh(): Promise<SettingsView | undefined> {
@@ -84,6 +87,7 @@ class PrefsStore {
       this.captureTarget = s.capture_target;
       this.capturePinnedPath = s.capture_pinned_path;
       this.capturePinnedHeading = s.capture_pinned_heading;
+      this.vaultFocus = s.vault_focus;
       return s;
     } catch {
       // Failing to fetch keeps the current values

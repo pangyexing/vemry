@@ -9,6 +9,7 @@
   import { toast } from "$lib/stores/toast.svelte";
   import { vault } from "$lib/stores/vault.svelte";
   import { rowControl, settingsSearch } from "./context";
+  import { form } from "./form.svelte";
   import SettingRow from "./SettingRow.svelte";
   import SettingSection from "./SettingSection.svelte";
   import Switch from "./Switch.svelte";
@@ -92,6 +93,16 @@
 </script>
 
 <SettingSection>
+  <!-- What the vault is for decides which methods the research panel leads with; a template
+    sets it at creation and this is where it is changed afterwards -->
+  {#if form.s}
+    <SettingRow id="skills.focus">
+      <select {@attach rowControl} value={form.s.vault_focus} onchange={(e) => void form.set({ vault_focus: e.currentTarget.value }, "skills.focus")}>
+        <option value="">{t("settings.skillsFocusStudy")}</option>
+        <option value="product">{t("vaultDialog.tpl.product")}</option>
+      </select>
+    </SettingRow>
+  {/if}
   <SettingRow id="skills.skills" block>
     <ul class="list">
       {#each skills as s (s.name)}

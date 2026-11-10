@@ -44,6 +44,11 @@ export interface GraphData {
   edges: GraphEdge[];
 }
 
+/** What a new vault starts from: the block types its notes use, a starter note, and
+ *  which methods the research panel leads with. Mirrors Rust's `VaultTemplate`. */
+export type VaultTemplate = "blank" | "study" | "research" | "product";
+export const VAULT_TEMPLATES: VaultTemplate[] = ["blank", "study", "research", "product"];
+
 export interface VaultInfo {
   root: string;
   note_count: number;
@@ -479,6 +484,8 @@ export interface SettingsView {
   capture_target: CaptureTarget;
   capture_pinned_path: string;
   capture_pinned_heading: string;
+  /** Which methods the research panel leads with in the open vault: "product", or "" for study and research. */
+  vault_focus: string;
   /** The vault a capture from a phone lands in (its root; null = whichever vault is open). Set to the open vault when
    *  the first pairing code is shown (inbox.rs, "The landing vault"). */
   inbox_vault: string | null;
@@ -530,6 +537,7 @@ export interface SettingsUpdate {
   /** Written into the open vault's .vemry/config.json (see SettingsView); ignored with no vault open. */
   capture_pinned_path?: string;
   capture_pinned_heading?: string;
+  vault_focus?: string;
   /** "" = whichever vault is open. */
   inbox_vault?: string;
   tray_resident?: boolean;
@@ -1244,7 +1252,10 @@ export const api = {
   /** `name` is the answer to the dialog that asked about an unknown folder (empty = the
    *  folder's name); without it, a folder that is not a vault yet is refused unread. */
   vaultOpen: (path: string, name?: string) => invoke<VaultInfo>("vault_open", { path, name }),
-  vaultCreate: (path: string, name: string) => invoke<VaultInfo>("vault_create", { path, name }),
+  /** `template` is what the vault is created for (see VaultTemplate); the answer carries the
+   *  starter note the template wrote, null for a blank vault. */
+  vaultCreate: (path: string, name: string, template: VaultTemplate = "blank") =>
+    invoke<{ vault: VaultInfo; start_note: string | null }>("vault_create", { path, name, template }),
   /** Write the example vault the app carries into a new or empty folder and open it. */
   vaultCreateExample: (path: string) => invoke<{ vault: VaultInfo; start_note: string }>("vault_create_example", { path }),
   /** Rename a vault — the open one or one on the recent list, without opening it (empty =
