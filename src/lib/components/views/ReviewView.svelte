@@ -6,7 +6,7 @@
   import { askAboutView } from "$lib/askview";
   import { api, type BlockQuery } from "$lib/api";
   import { fuzzyKeep } from "$lib/commands/registry";
-  import { cardKey, GRADES, gradeCard, isDue, parseCard, rekey, schedule, type Card, type Grade } from "$lib/views/cards";
+  import { CARD_TAG, cardKey, GRADES, gradeCard, isCardHit, isDue, parseCard, rekey, schedule, type Card, type Grade } from "$lib/views/cards";
   import { chipDate, localDate } from "$lib/views/tasks";
   import { byNote } from "$lib/views/queryrows";
   import { handleCodeCopyClick, renderNoteMarkdown } from "$lib/markdown";
@@ -19,7 +19,7 @@
   // demand, four grades. Cards are `[!card]` callouts anywhere in the vault (the query is
   // `tag: card`, the same projection API every view uses); a grade writes the schedule
   // fields back onto the card's line, so the note is the deck and there is no study database.
-  const QUERY: BlockQuery = { tag: "card", limit: 5000 };
+  const QUERY: BlockQuery = { tag: CARD_TAG, limit: 5000 };
 
   let cards = $state<Card[]>([]);
   let query = $state("");
@@ -41,7 +41,7 @@
     const seq = ++loadSeq;
     const hits = await api.queryBlocks(QUERY);
     if (seq !== loadSeq) return;
-    const next = hits.map(parseCard);
+    const next = hits.filter(isCardHit).map(parseCard);
     graded = rekey(graded, cards, next);
     cards = next;
     today = localDate();

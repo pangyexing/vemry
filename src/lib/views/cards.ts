@@ -85,6 +85,15 @@ export function rekey<T>(map: Record<string, T>, before: Card[], after: Card[]):
   return out;
 }
 
+/** The tag a flashcard's block carries, and what the Review view queries by. */
+export const CARD_TAG = "card";
+
+/** Whether a hit of the `tag: card` query is a card. The query's tag filter also answers
+ *  for a note that carries the tag anywhere, so a deck note's heading and its intro come
+ *  back with its cards: a card is a block that carries the tag itself. (The same rule
+ *  counts the due cards for the activity bar: vemry-core's waiting.rs.) */
+export const isCardHit = (hit: BlockHit) => hit.block.tags?.includes(CARD_TAG) ?? false;
+
 export function parseCard(hit: BlockHit): Card {
   const lines = hit.block.content.split("\n");
   const front = clean(lines[0] ?? "");
