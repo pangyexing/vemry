@@ -121,6 +121,19 @@ nothing can be sent to), and a rename in the file tree taking its links along an
 them back on undo. The welcome page is part of the pass only on a profile with no vault
 yet, which is what the fresh profile below gives.
 
+`readme` takes the README's four pictures (`docs/assets/`): the chapter under study, the
+Board, the Graph and the write gate, staged in the example vault with the window's clock
+pinned to the day the example's story is told from, the interface in English and the
+light palette. The write gate's picture is a staged request — a real diff of the
+example's own note in the real dialog, no model turn. It captures the window at the
+display's scale; the files in the repository are 1280 × 820, which is the size a fresh
+profile's window opens at on the display they were taken on.
+
+```bash
+VEMRY_PROBE=readme,exit VEMRY_PROBE_SHOTS=/tmp/vemry-readme pnpm tauri dev --config '{"identifier":"app.vemry.devprobe"}'
+for f in hero kanban graph permission-diff; do sips -z 820 1280 /tmp/vemry-readme/$f.png --out docs/assets/$f.png; done
+```
+
 A debug build shares the app-config directory with an installed vemry, so back up its
 `settings.json` first if you go back and forth between the two — and its `account.json`
 before pointing `VEMRY_API_BASE` anywhere: a server that does not know the device token

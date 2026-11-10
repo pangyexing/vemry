@@ -76,6 +76,10 @@ export async function startProbe(where: "main" | "agent") {
     const m = await import("./filetree");
     await m.runMain();
   }
+  if (names.includes("readme") && where === "main") {
+    const m = await import("./readme");
+    await m.runMain();
+  }
   if (names.includes("onboarding") && where === "main") {
     const m = await import("./onboarding");
     await m.runMain();
