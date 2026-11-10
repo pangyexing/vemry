@@ -432,6 +432,8 @@ export interface SettingsView {
   recent_vaults: string[];
   /** The interface language; auto = follow the system. */
   language: LangSetting;
+  /** Light or dark for every window, or the system's own appearance. */
+  theme: ThemeSetting;
   adblock_enabled: boolean;
   adblock_rule_urls: string[];
   open_links_in: LinkOpenMode;
@@ -511,6 +513,7 @@ export interface SettingsUpdate {
   /** A provider of "" = the chat's. */
   translation_model?: ModelRef;
   language?: LangSetting;
+  theme?: ThemeSetting;
   adblock_enabled?: boolean;
   adblock_rule_urls?: string[];
   open_links_in?: LinkOpenMode;
@@ -841,6 +844,9 @@ export interface SkillEntry {
   /** The words the `/` picker matches besides the name and the description. */
   triggers: string[];
 }
+
+/** The appearance setting; matches Rust's settings::ThemeSetting. */
+export type ThemeSetting = "system" | "light" | "dark";
 
 /** What is waiting today in the open vault (vemry-core's `Waiting`): flashcards due, the
  *  tasks that are today's work or late, and the captures sitting in inbox.md. */

@@ -1311,6 +1311,8 @@ pub struct SettingsView {
     pub chat_unready: Option<String>,
     pub recent_vaults: Vec<String>,
     pub language: settings::LangSetting,
+    /// Light, dark, or the system's own appearance (settings.rs).
+    pub theme: settings::ThemeSetting,
     pub adblock_enabled: bool,
     pub adblock_rule_urls: Vec<String>,
     pub open_links_in: settings::LinkOpenMode,
@@ -1402,6 +1404,7 @@ pub struct SettingsUpdate {
     /// nested Option).
     pub translation_model: Option<settings::ModelRef>,
     pub language: Option<settings::LangSetting>,
+    pub theme: Option<settings::ThemeSetting>,
     pub adblock_enabled: Option<bool>,
     pub adblock_rule_urls: Option<Vec<String>>,
     pub open_links_in: Option<settings::LinkOpenMode>,
@@ -1472,6 +1475,7 @@ pub fn settings_get(app: AppHandle) -> SettingsView {
         chat_unready: chat.unready.as_ref().map(settings::Unready::message),
         recent_vaults: s.recent_vaults,
         language: s.language,
+        theme: s.theme,
         adblock_enabled: s.adblock_enabled,
         adblock_rule_urls: s.adblock_rule_urls,
         open_links_in: s.open_links_in,
@@ -1533,6 +1537,10 @@ pub fn settings_set(app: AppHandle, update: SettingsUpdate) -> Result<(), String
     let language_changed = update.language.is_some_and(|v| v != s.language);
     if let Some(v) = update.language {
         s.language = v;
+    }
+    let theme_changed = update.theme.is_some_and(|v| v != s.theme);
+    if let Some(v) = update.theme {
+        s.theme = v;
     }
     let adblock_toggled = update.adblock_enabled.is_some_and(|v| v != s.adblock_enabled);
     if let Some(v) = update.adblock_enabled {
@@ -1702,6 +1710,9 @@ pub fn settings_set(app: AppHandle, update: SettingsUpdate) -> Result<(), String
     }
     if language_changed {
         crate::i18n::set_current(crate::i18n::resolve(s.language));
+    }
+    if theme_changed {
+        settings::apply_theme(&app, s.theme);
     }
     // The native menu is built once from the catalog, with the capture shortcut as
     // the hint on its item; rebuilding is the only way to relabel it (set_menu

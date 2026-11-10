@@ -101,6 +101,17 @@ export async function runMain() {
     await p.shot("onboarding-review");
   });
 
+  await p.step("the appearance setting turns every page light or dark", async () => {
+    const dark = () => matchMedia("(prefers-color-scheme: dark)").matches;
+    const before = (await api.settingsGet()).theme;
+    await api.settingsSet({ theme: "light" });
+    p.check("light is light", await p.until(() => !dark()));
+    await api.settingsSet({ theme: "dark" });
+    p.check("dark is dark", await p.until(() => dark()));
+    await p.shot("onboarding-dark");
+    await api.settingsSet({ theme: before });
+  });
+
   await p.step("restore", async () => {
     if (originalVault) await vault.openVault(originalVault);
   });

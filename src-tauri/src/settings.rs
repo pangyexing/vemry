@@ -215,6 +215,9 @@ pub struct Settings {
     /// prompted about it; the settings hint says what closing means.
     #[serde(default = "default_true")]
     pub tray_resident: bool,
+    /// Light or dark for every window, or whatever the system shows (`apply_theme`).
+    #[serde(default)]
+    pub theme: ThemeSetting,
     /// One notification a day when flashcards are due, while the app runs in the
     /// background (reminder.rs). Off by default: the app says nothing on its own
     /// until asked to.
@@ -424,6 +427,29 @@ pub fn format_or(raw: &str, options: Option<vemry_core::FormatOptions>) -> std::
     }
 }
 
+/// The appearance setting; the wire values are the frontend's `ThemeSetting` (api.ts).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemeSetting {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+/// Put every window in the chosen appearance. The stylesheet has one pair of palettes
+/// behind `prefers-color-scheme` and no selector of its own for a theme: an explicit
+/// choice is made where the system's own is made — on the windows — and every webview
+/// of the app, the built-in browser's pages included, then answers that media query
+/// accordingly. `System` hands the choice back.
+pub fn apply_theme(app: &AppHandle, theme: ThemeSetting) {
+    app.set_theme(match theme {
+        ThemeSetting::System => None,
+        ThemeSetting::Light => Some(tauri::Theme::Light),
+        ThemeSetting::Dark => Some(tauri::Theme::Dark),
+    });
+}
+
 /// The interface language setting. The wire values match the frontend's
 /// `LangSetting` exactly (mirrored in `api.ts`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -532,6 +558,7 @@ impl Default for Settings {
             inbox_last_landed: None,
             tray_resident: true,
             review_reminder: false,
+            theme: ThemeSetting::default(),
             legacy_base_url: None,
             legacy_model: None,
             legacy_api_key: None,

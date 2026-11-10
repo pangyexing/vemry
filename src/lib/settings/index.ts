@@ -62,6 +62,7 @@ const residentHint = (): MessageKey => (isMac ? "settings.residentHint" : "setti
 
 export const SETTINGS: SettingEntry[] = [
   { id: "general.language", page: "general", label: "settings.language.label", hint: "settings.language.hint", keywords: "语言 language 中文 English" },
+  { id: "general.theme", page: "general", label: "settings.theme", hint: "settings.themeHint", keywords: "外观 主题 深色 浅色 暗色 夜间 theme appearance dark light night mode" },
   { id: "general.resident", page: "general", label: residentLabel, hint: residentHint, hintParams: () => ({ quit: k("Mod+Q") }), keywords: "tray menu bar 托盘 菜单栏 后台" },
   { id: "general.reviewReminder", page: "general", label: "settings.reviewReminder", hint: "settings.reviewReminderHint", keywords: "提醒 通知 复习 卡片 到期 remind reminder notification review cards due" },
   { id: "general.version", page: "general", label: "settings.version", keywords: "update 更新 升级 version" },

@@ -1346,6 +1346,16 @@ Pruning accepts only a recent-vault list that **actually loaded**: a startup rac
 failed IPC passes null and skips pruning, because an empty list would delete every other
 vault's bucket.
 
+### Light and dark
+
+The stylesheet has one pair of palettes, the dark one behind `prefers-color-scheme`, and no
+selector of its own for a theme (`pnpm check` refuses a `data-theme` selector). An explicit
+choice — Settings › General › Appearance — is therefore made where the system's own is
+made: `settings::apply_theme` sets the appearance of the application's windows, and every
+webview then answers the media query accordingly, the detached chat, the capture window
+and the scripts that read `matchMedia` included. Nothing in the frontend knows which
+palette was asked for; "Match system" hands the choice back.
+
 ## The built-in browser and the reading projection
 
 A **reading browser**, not a general-purpose one: reading on the web inside the app — no

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ThemeSetting } from "$lib/api";
   import { executeCommand } from "$lib/commands/registry";
   import { LANGS, langName, t, type LangSetting } from "$lib/i18n/i18n.svelte";
   import { updater } from "$lib/stores/updater.svelte";
@@ -30,6 +31,15 @@
         {#each LANGS as tag (tag)}
           <option value={tag}>{langName(tag)}</option>
         {/each}
+      </select>
+    </SettingRow>
+    <!-- Light or dark by choice: set on the windows themselves, so the stylesheet's one
+      media query answers for it and no page of the app can disagree with another -->
+    <SettingRow id="general.theme">
+      <select {@attach rowControl} value={s.theme} onchange={(e) => void form.set({ theme: e.currentTarget.value as ThemeSetting }, "general.theme")}>
+        <option value="system">{t("settings.themeSystem")}</option>
+        <option value="light">{t("settings.themeLight")}</option>
+        <option value="dark">{t("settings.themeDark")}</option>
       </select>
     </SettingRow>
     <!-- What closing the window means is an application behaviour, so it lives here; the icon's failure (a desktop without a tray) replaces the hint -->

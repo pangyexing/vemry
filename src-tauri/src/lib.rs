@@ -137,6 +137,10 @@ pub fn run() {
             // created at the geometry it reopens with — where it last was on this
             // display, or 85% of the display the first time (window_geom.rs)
             window_geom::create_main(app.handle())?;
+            // An explicit light or dark, before the first paint (the system's own needs nothing)
+            if settings.theme != settings::ThemeSetting::System {
+                settings::apply_theme(app.handle(), settings.theme);
+            }
             // The account file into its in-process copy: the hosted provider is built
             // from it on every request without a disk read
             account::warm(app.handle());
