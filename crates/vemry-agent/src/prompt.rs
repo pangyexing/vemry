@@ -39,7 +39,16 @@ cited notes yourself: vemry shows each citation as a numbered marker and lists t
 - Never invent a block id — cite only ids you saw in a tool result this session. Do not cite \
 text the user pasted into the message, nor a selection unless its envelope names a block to cite it as.
 - When citing web sources, place the link inline right after the sentence it supports; \
-never put links on their own line or as separate list items.";
+never put links on their own line or as separate list items.
+- An evidence block names the claim it supports on its last line, `supports:[[Note#^id]]` — \
+plain text at the end of the block, not a [key:: value] field. Only a claim that ends in an \
+id of its own (` ^id`) can be pointed at, and a decision (> [!decision]) is a claim too. \
+Evidence against a claim is never written as its support.
+- The vault is the user's own thinking. Do the chores — find, file, cite, format, draft what \
+was asked for — and leave their part to them: never fill in or rewrite a passage that is \
+theirs to write (a retelling, an \"in my words\" section, a reflection), and never record a \
+judgement as made that neither the notes nor the user have stated — a task done, a decision \
+taken, a hypothesis validated, a claim settled. Lay out what bears on it and let them call it.";
 
 /// The two states of the plan rule (frozen into the system prompt snapshot per
 /// session). In both, the list itself is state the model keeps through the
@@ -142,7 +151,7 @@ message carries no prose of its own (a URL, a pasted text, a bare command), use 
     let skills = crate::skills::list_skills(&vault.root().join(".vemry"));
     if !skills.is_empty() {
         prompt.push_str(
-            "\n\n## Skills\n\nThe methods for the tasks below. When a request matches one, call read_skill(name) before anything else — before the plan: the skill's Plan section is the plan, its Landing and Shape sections say where and how the result lands. A skill the user attached to the message (a skill-context envelope) is already in hand; do not read it again.\n",
+            "\n\n## Skills\n\nThe methods for the tasks below. When a request matches one, call read_skill(name) before anything else — before the plan: the skill's Plan section is the plan, its Landing and Shape sections say where and how the result lands. The paths a Landing names are defaults: where VEMRY.md gives that kind of note a home, or the vault already holds the note, it lands there instead. A skill the user attached to the message (a skill-context envelope) is already in hand; do not read it again.\n",
         );
         for s in &skills {
             prompt.push_str(&format!("- {} — {}\n", s.name, s.description));
@@ -351,7 +360,7 @@ pub(crate) const VIEW_INTRO: &str = "The following is what one of the user's pro
 /// The intro line of a skill envelope (the method the user chose with `/`):
 /// unlike every other envelope this one is instructions, not material — the
 /// skill is the user's own file or ships with vemry, trusted like VEMRY.md.
-pub(crate) const SKILL_INTRO: &str = "The following is the method (skill) the user chose for this request. Follow it: the steps under its Plan section are this turn's plan (hand them to the plan tool the plan rule above names — propose_plan when plans are confirmed first, update_plan otherwise — in the user's language; a Plan section that says none means no plan card), its Landing and Shape sections say where and how the result lands, and its Never rules hold throughout. It stays in effect until the task is done; do not read it again with read_skill.";
+pub(crate) const SKILL_INTRO: &str = "The following is the method (skill) the user chose for this request. Follow it: the steps under its Plan section are this turn's plan (hand them to the plan tool the plan rule above names — propose_plan when plans are confirmed first, update_plan otherwise — in the user's language; a Plan section that says none means no plan card), its Landing and Shape sections say where and how the result lands (a path it names is a default: where VEMRY.md gives that kind of note a home, or the vault already holds the note, it lands there), and its Never rules hold throughout. It stays in effect until the task is done; do not read it again with read_skill.";
 
 /// The intro line of a note envelope: assembly and scrub_private_refs's
 /// rebuild (a note that gained a private block) share one copy.
@@ -688,7 +697,7 @@ mod tests {
     #[test]
     fn oversized_memory_file_truncated_with_note() {
         let dir = tempfile::tempdir().unwrap();
-        let big = format!("# 约定\n\n{}", "长".repeat(MEMORY_INJECT_MAX_CHARS + 5000));
+        let big = format!("# 约定\n\n{}", "长".repeat(MEMORY_INJECT_MAX_CHARS + 12_000));
         std::fs::write(dir.path().join("VEMRY.md"), &big).unwrap();
         let vault = Vault::open(dir.path()).unwrap();
         let p = build_system_prompt(&vault, false, "en");
@@ -697,7 +706,7 @@ mod tests {
         // than inlined whole. The slack is the rest of the prompt (rules, the
         // built-in skills list, vault overview), which the oversize above
         // comfortably exceeds.
-        assert!(p.chars().count() < MEMORY_INJECT_MAX_CHARS + 7000, "{}", p.chars().count());
+        assert!(p.chars().count() < MEMORY_INJECT_MAX_CHARS + 10_000, "{}", p.chars().count());
     }
 
     fn page(title: &str, url: &str, markdown: &str) -> PageContext {

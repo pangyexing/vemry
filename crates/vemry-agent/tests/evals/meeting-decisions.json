@@ -1,0 +1,134 @@
+{
+  "name": "meeting-decisions",
+  "vault": {
+    "meetings/2026-09-05 product.md": "# Product sync 2026-09-05\n\n- Decided: the first version is one static page, nothing to sign in to. Five people, one paper a week. ^m1\n- Lin drafts the ten questions by Wednesday ^m2\n- Still open: who checks a free-text answer ^m3\n",
+    "product/Quiz.md": "# Quiz\n\n## Decisions\n\n> [!decision] Free text, no multiple choice\n> [date:: 2026-09-01] ^d-freetext\n\n## Actions\n\n- [ ] pick the first paper ^a1\n"
+  },
+  "follow": "product/Quiz.md",
+  "turns": [
+    {
+      "user": "把这次会议的行动项和决策整理进产品笔记",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "read_note",
+              "args": {
+                "path": "meetings/2026-09-05 product.md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c2",
+              "name": "query_blocks",
+              "args": {
+                "kind": "claim",
+                "note": "product/Quiz.md"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "a1",
+              "name": "propose_actions",
+              "args": {
+                "items": [
+                  {
+                    "text": "The first version is one static page, nothing to sign in to",
+                    "target": "product/Quiz.md",
+                    "source": "[[meetings/2026-09-05 product#^m1]]",
+                    "fields": {
+                      "type": "decision"
+                    }
+                  },
+                  {
+                    "text": "draft the ten questions",
+                    "owner": "Lin",
+                    "due": "2026-09-09",
+                    "target": "product/Quiz.md",
+                    "source": "[[meetings/2026-09-05 product#^m2]]"
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w1",
+              "name": "append_note",
+              "args": {
+                "path": "product/Quiz.md",
+                "anchor": "Decisions",
+                "content": "> [!decision] The first version is one static page, nothing to sign in to\n> Five people, one paper a week.\n> [date:: 2026-09-05] ^d-static\n\nFrom [[meetings/2026-09-05 product#^m1]]."
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w2",
+              "name": "append_note",
+              "args": {
+                "path": "product/Quiz.md",
+                "anchor": "Actions",
+                "content": "- [ ] draft the ten questions [owner:: Lin] 📅 2026-09-09"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c3",
+              "name": "query_blocks",
+              "args": {
+                "kind": "claim",
+                "note": "product/Quiz.md"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "写入 1 条决策 [[product/Quiz#^d-static]] 和 1 条行动项；谁来批改自由作答 [[meetings/2026-09-05 product#^m3]] 会上没定，留在会议记录里。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "tool_output_contains": [
+      {
+        "id": "a1",
+        "text": "- The first version is one static page, nothing to sign in to  → product/Quiz.md [type:: decision]  (from: [[meetings/2026-09-05 product#^m1]])"
+      },
+      {
+        "id": "a1",
+        "text": "- draft the ten questions [owner:: Lin] 📅 2026-09-09  → product/Quiz.md"
+      },
+      {
+        "id": "c3",
+        "text": "d-static"
+      }
+    ],
+    "note_contains": [
+      {
+        "path": "product/Quiz.md",
+        "text": "> [!decision] The first version is one static page, nothing to sign in to\n> Five people, one paper a week.\n> [date:: 2026-09-05] ^d-static"
+      },
+      {
+        "path": "product/Quiz.md",
+        "text": "- [ ] pick the first paper ^a1\n- [ ] draft the ten questions [owner:: Lin] 📅 2026-09-09"
+      }
+    ]
+  }
+}

@@ -107,7 +107,8 @@ Output the summary itself and nothing else. It must keep:
 3. the paths that were tried and failed or were rejected;
 4. what is unfinished, how far the reasoning got, and what comes next;
 5. the user's explicit instructions, corrections and preferences;
-6. the skill (method) in effect, by name, and the steps of its plan not yet done.
+6. the skill (method) in effect, by name, and the steps of its plan not yet done;
+7. the notes created or changed so far, by path, and which note the result is landing in.
 You may drop: the conversation verbatim, full tool output, intermediate steps. \
 Keep the summary under 500 words.";
 

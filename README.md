@@ -41,7 +41,7 @@ on your machine.
 | If you | You get | Start with |
 |---|---|---|
 | **study**: papers, textbooks, long articles | A text read chapter by chapter, your retelling checked against the source, and the gaps kept as cards that come back before they fade | *Study a paper*, the Review view |
-| **research**: one question across many sources | Each claim with the evidence that stands behind it, every source marked verified or not, and answers that cite the block they read | *Research a topic*, the Claims and Evidence views |
+| **research**: one question across many sources | Each claim with the evidence that stands behind it, every source marked verified or not, and answers that cite the block they read | *Research a topic*, *Compare side by side*, the Claims and Evidence views |
 | **build a product**: specs, decisions, work handed to a coding agent | Requirements, decisions and open questions as blocks you can query, the feedback each decision rests on, and a brief a coding agent can take as it stands | *Write a PRD*, *Plan the iteration*, *Implementation brief*, the Board |
 
 All three happen in the same folder of Markdown. The example vault has a thread of
@@ -170,10 +170,13 @@ note as a block. Press `@` to hand the AI a note, a folder or the current select
 
 ### Hand over the chores, on your terms
 
-Sixteen built-in skills cover the work around reading: tidy a folder, file the
-inbox, restructure a note, turn meeting notes into actions, start and close the day,
-draft the weekly report from the week's notes for you to finish. The chores go to
-the AI; the reading, the retelling and the decisions stay with you. Add your own as
+Nineteen built-in skills cover the work around reading: tidy a folder, file the
+inbox, restructure a note, sort meeting notes into actions and decisions, set papers,
+products or options side by side with a source in every cell, record what a source
+shows as evidence for a claim, write a hypothesis down with the day it will be
+checked, start and close the day, draft the week's review from the week's notes for
+you to finish. The chores go to the AI; the reading, the retelling and the decisions
+stay with you. Add your own as
 a Markdown file in `.vemry/skills/`. Every write is a diff, a whole turn's writes can
 be undone, and every session is an audit log you can replay in the Session Replay
 view.

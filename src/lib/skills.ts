@@ -7,21 +7,29 @@ import { t, hasKey } from "$lib/i18n/i18n.svelte";
 import type { SkillEntry } from "$lib/api";
 
 /** The scenes the welcome groups the built-ins by; the names inside a scene are in the
- *  order of use, not alphabetical. A vault's own skills form a group of their own. */
-type Scene = "research" | "daily" | "product" | "tidy";
+ *  order of use, not alphabetical. A vault's own skills form a group of their own.
+ *  Study (a text read until it is understood) and research (a question answered from
+ *  sources) are two scenes: a vault for research or for a product leads with the second
+ *  and has little use for the first. */
+type Scene = "study" | "research" | "daily" | "product" | "tidy";
 const SKILL_GROUPS: Record<Scene, string[]> = {
-  research: ["study", "research", "tutor"],
+  study: ["study", "tutor"],
+  research: ["research", "compare", "claims", "hypothesis"],
   tidy: ["tidy-note", "tidy", "tidy-inbox"],
   daily: ["daily-start", "daily-close", "weekly-report", "meeting-actions"],
-  product: ["prd", "feedback-triage", "decision-log", "iteration-plan", "retro", "brief"],
+  product: ["prd", "feedback-triage", "decision-log", "iteration-plan", "brief", "retro"],
 };
+/** What a vault is for, as `.vemry/config.json`'s `focus` spells it; "" is study, the default. */
+export const VAULT_FOCUSES = ["", "research", "product"] as const;
 /** Which scenes the welcome leads with, by what the vault is for (`prefs.vaultFocus`), and
- *  which it folds behind one "more" button: sixteen methods at once is a wall, and the
+ *  which it folds behind one "more" button: nineteen methods at once is a wall, and the
  *  ones a vault is not for should not stand in front of the ones it is. The order within
- *  each list is the order shown. */
+ *  each list is the order shown. A product starts from what is known about its users and
+ *  its alternatives, so product work leads with research as well. */
 const SCENE_ORDER: Record<string, { open: Scene[]; folded: Scene[] }> = {
-  "": { open: ["research", "tidy"], folded: ["daily", "product"] },
-  product: { open: ["product", "daily", "tidy"], folded: ["research"] },
+  "": { open: ["study", "research", "tidy"], folded: ["daily", "product"] },
+  research: { open: ["research", "study", "tidy"], folded: ["daily", "product"] },
+  product: { open: ["product", "research"], folded: ["daily", "tidy", "study"] },
 };
 
 /** Which layer a row is, as the UI names it: a built-in, a vault's own skill, or a
@@ -60,6 +68,11 @@ export function skillAskByName(name: string): string | null {
 export function skillDesc(s: SkillEntry): string {
   if (s.source !== "builtin" && s.description) return s.description;
   return catalogued(s, "desc") ?? s.description;
+}
+
+/** The welcome's opening line for a vault with this focus: what to hand over first. */
+export function welcomeBodyKey(focus = "") {
+  return focus === "research" ? ("chat.welcomeBodyResearch" as const) : focus === "product" ? ("chat.welcomeBodyProduct" as const) : ("chat.welcomeBody" as const);
 }
 
 /** The enabled skills by scene, for a vault with this focus: the built-in groups (skills

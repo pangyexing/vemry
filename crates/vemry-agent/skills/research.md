@@ -1,8 +1,8 @@
 ---
 name: research
-description: Look into a topic — the vault first, verified web sources, one note
+description: Look into a topic — the vault first, verified web sources, one note of claims with their evidence
 triggers: [research, look into, survey, investigate, 调研, 研究, 了解一下, 综述, 調査, リサーチ, 調べて, 조사, 리서치, 알아봐, rechercher, faire une synthèse, se renseigner, recherchieren, Überblick, nachschauen, investigar, hacer una síntesis, averiguar]
-version: 2
+version: 3
 ---
 
 # Research method
@@ -47,10 +47,16 @@ text. The same request produces the same plan.
 - In a long conversation, list_sources before citing again, so one source does
   not get two entries; a source marked unverified there was never confirmed —
   say so, or search to confirm it.
-- Every factual claim gets its source right after it: [title](url) for the web,
-  [[note#^id]] for the vault (read_block is enough when a citation is all you
-  need). Quotation and paraphrase are told apart; an inference with no source is
-  marked unverified; when sources disagree, say so rather than pick one.
+- Every factual statement gets its source right after it: [title](url) for the
+  web, [[note#^id]] for the vault (read_block is enough when a citation is all
+  you need). Quotation and paraphrase are told apart; when sources disagree, say
+  so rather than pick one.
+- What a direction establishes is written as a claim with its evidence (see
+  Shape), so the Claims view shows what rests on what. Two to six claims a note:
+  the statements the conclusion stands on, not every sentence. An inference no
+  source supports is still written as a claim — with no evidence under it, and
+  named as unverified in the conclusion: the Claims view then lists it as bare,
+  which is the truth about it.
 
 ## Landing
 
@@ -75,16 +81,34 @@ text. The same request produces the same plan.
 - Body, in this order:
   1. A > [!summary] callout titled "Conclusion" in the user's language: at most
      five sentences — what is true, what is uncertain, what to watch.
-  2. One ## section per direction; each claim followed by its source.
-  3. ## Disputed — both sides with their sources (omitted when nothing is
-     disputed).
+  2. One ## section per direction: a line or two of context with its source,
+     then each finding as a claim block that ends in an id of its own, and under
+     it one evidence block per source it rests on — what that source shows, its
+     link, and on the last line `supports:` naming the claim:
+
+     > [!claim] Slow-wave sleep consolidates declarative memory ^c-sws
+
+     > [!evidence] Word pairs were recalled better after early-night sleep, which is rich in slow-wave sleep, than after late-night sleep ([title](url))
+     > supports:[[research/Sleep and memory#^c-sws]]
+
+     The id is a short word (letters, digits, hyphens), unique in the note; the
+     link after `supports:` is this note's own path without `.md`, then `#^id`.
+     A clipped source is cited as its [[clip]]; only the link after `supports:`
+     counts as support.
+  3. ## Disputed — each side as its own claim with its own evidence (omitted
+     when nothing is disputed). Evidence against a claim is never written as
+     its support.
   4. ## Open questions — as - [ ] tasks, so they show in the Agenda.
+  The headings are in the user's language.
 - Related vault notes as [[wikilinks]] in the body and in related:, never bare
   paths.
 
 ## Never
 
 - A number without its date (a quarter, a report date): not a fact yet.
+- An evidence block resting on a source list_sources marks unverified — confirm
+  it first, or leave the claim bare — or a `supports:` naming a claim the source
+  does not bear on.
 - Appending the result to whichever note happens to be open, or leaving a
   systematic investigation as a chat answer only.
 - A bare path where a [[wikilink]] belongs.

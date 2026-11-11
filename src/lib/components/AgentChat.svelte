@@ -17,7 +17,7 @@
   import AtPicker, { linesLabel } from "./AtPicker.svelte";
   import SkillPicker from "./SkillPicker.svelte";
   import NoteSuggest from "./NoteSuggest.svelte";
-  import { groupSkills, skillAskByName, skillDesc, skillTitle, skillTitleByName } from "$lib/skills";
+  import { groupSkills, skillAskByName, skillDesc, skillTitle, skillTitleByName, welcomeBodyKey } from "$lib/skills";
   import RefIcon, { type RefIconKind } from "./RefIcon.svelte";
   import PrivacyIcon from "./PrivacyIcon.svelte";
   import { tick, untrack } from "svelte";
@@ -1224,7 +1224,7 @@
     refreshSkills();
   });
   const welcomeGroups = $derived(groupSkills(skills, prefs.vaultFocus));
-  /** The secondary scenes (daily, product) unfolded on the welcome; folded to start, and kept as the user left it while the panel lives. */
+  /** The scenes this vault's focus folds, unfolded on the welcome; folded to start, and kept as the user left it while the panel lives. */
   let welcomeMoreOpen = $state(false);
   const welcomeShown = $derived(welcomeMoreOpen ? welcomeGroups : welcomeGroups.filter((g) => !g.secondary));
   const welcomeHidden = $derived(welcomeGroups.filter((g) => g.secondary).reduce((n, g) => n + g.skills.length, 0));
@@ -2035,7 +2035,7 @@
           </section>
         {/if}
         <p class="welcome-hint">
-          {t("chat.welcomeBody")}
+          {t(welcomeBodyKey(prefs.vaultFocus))}
         </p>
         {#if welcomeGroups.length}
           <p class="welcome-lead">

@@ -2,7 +2,7 @@
 name: retro
 description: Close an iteration — shipped, hypotheses, decisions, carry-over, release notes
 triggers: [retro, retrospective, release notes, close the iteration, 复盘, 迭代总结, 发布说明, ふりかえり, リリースノート, 회고, 릴리스 노트, rétrospective, notes de version, Retrospektive, Release-Notes, retrospectiva, notas de la versión]
-version: 2
+version: 3
 ---
 
 # Iteration retro
@@ -10,6 +10,8 @@ version: 2
 ## When
 
 An iteration ends and the user asks for its review or its release notes.
+Release notes alone — "what shipped in v0.3, for the users" — skip the retro:
+collect what was done, write the notes, no section appended and no card.
 
 ## Plan
 
@@ -24,8 +26,10 @@ An iteration ends and the user asks for its review or its release notes.
 - query_blocks with kind: task and field: "iteration = <name>" — done and not
   done; recent_changes since the iteration's start with kind: done — what was
   finished this iteration in fact.
-- The iteration's #hypothesis tasks and their status:: — validated / refuted /
-  inconclusive; one open past its review date is overdue.
+- The iteration's hypotheses — the tasks that carry expected:: (query_blocks
+  with kind: task and field: expected, kept to this iteration's notes) — with
+  the status:: each carries (validated / refuted / inconclusive); one still open
+  past its review date is overdue, and is named as such, not judged.
 - query_blocks with kind: claim and field: "date >= <start>" — decisions taken
   or superseded during the iteration.
 - aggregate_blocks (kind: evidence, group_by: feature) — the feedback trend,

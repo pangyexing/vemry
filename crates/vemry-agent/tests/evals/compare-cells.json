@@ -1,0 +1,81 @@
+{
+  "name": "compare-cells",
+  "vault": {
+    "papers/jain-2019/source.md": "# Attention is not Explanation\n\nAttention weights correlate only weakly with gradient-based importance. ^s3p1\n\nThe encoders are recurrent, on text classification and question answering. ^s2p1\n",
+    "papers/wiegreffe-2019/source.md": "# Attention is not not Explanation\n\nAdversarial attention found per instance is not the model's own; trained adversaries do worse. ^s4p2\n"
+  },
+  "turns": [
+    {
+      "user": "对比这两篇论文的主要结果和数据",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "search_notes",
+              "args": {
+                "query": "Explanation"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c2",
+              "name": "read_block",
+              "args": {
+                "path": "papers/jain-2019/source.md",
+                "block": "^s3p1"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c3",
+              "name": "read_block",
+              "args": {
+                "path": "papers/jain-2019/source.md",
+                "block": "^s2p1"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c4",
+              "name": "read_block",
+              "args": {
+                "path": "papers/wiegreffe-2019/source.md",
+                "block": "^s4p2"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "按「主要结果、数据」两项对比：\n\n| | 主要结果 | 数据 |\n|---|---|---|\n| Jain & Wallace 2019 | 注意力权重与梯度重要性只有弱相关 [[papers/jain-2019/source#^s3p1]] | 循环编码器，文本分类与问答 [[papers/jain-2019/source#^s2p1]] |\n| Wiegreffe & Pinter 2019 | 逐例构造的对抗注意力不是模型自己的 [[papers/wiegreffe-2019/source#^s4p2]] | — |\n\n第二篇的数据在库里没有出处，留空。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "no_writes": true,
+    "max_tool_calls": 4,
+    "tool_output_contains": [
+      {
+        "id": "c2",
+        "text": "only weakly"
+      },
+      {
+        "id": "c4",
+        "text": "not the model's own"
+      }
+    ],
+    "answer_contains": [
+      "| — |"
+    ]
+  }
+}

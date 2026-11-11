@@ -32,4 +32,4 @@ This file is injected into the AI agent's system prompt: it is the constitution 
 
 - Search this vault before searching the web; say which notes you used
 - Say what you intend to change before you change it
-- New evidence goes in `research/evidence/`; new cards go next to their source (`papers/<slug>/cards.md` or `cards/`); nothing new goes in `journal/`
+- New evidence goes in `research/evidence/`; new cards go next to their source (`papers/<slug>/cards.md` or `cards/`); `journal/` takes the day's own entries (a start, a close, a week's review) and nothing else

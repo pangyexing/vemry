@@ -30,6 +30,7 @@ vous, tú). A concept word is decided here, never by the translator.
 | 投影视图 | projection | 投影ビュー | 투영 뷰 | projection | Projektion | proyección | dashboard, module, widget |
 | 断言 | claim | 主張 | 주장 | affirmation | These | afirmación | assertion, statement |
 | 证据 | evidence | 根拠 | 근거 | preuve | Beleg | evidencia | citation, source |
+| 假设 | hypothesis | 仮説 | 가설 | hypothèse | Hypothese | hipótesis | assumption, bet, guess (a hypothesis carries a metric and a review date; a statement backed by sources is a claim) |
 | 权限门 | permission gate | 許可ゲート | 권한 게이트 | barrière d'autorisation | Berechtigungsschranke | control de permisos | approval flow, confirmation |
 | 隐私区 | privacy zone | プライバシーゾーン | 프라이버시 구역 | zone privée | Privatzone | zona privada | private folder, locked folder, vault (already taken) |
 | 私密块 | private block | プライベートブロック | 비공개 블록 | bloc privé | privater Block | bloque privado | hidden block, redacted block |

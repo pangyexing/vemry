@@ -1,0 +1,146 @@
+{
+  "name": "iteration-tasks",
+  "vault": {
+    "projects/Gateway/PRD.md": "---\nstatus: draft\nproject: Gateway\n---\n# Gateway PRD\n\n## Requirements\n\n> [!requirement] p99 under 50 ms at 10k QPS\n> [priority:: P0] [status:: accepted] ^r1\n\n> [!requirement] Per-tenant rate limits\n> [priority:: P1] [status:: draft] ^r2\n\n## Iteration v1\n\n- [ ] agree the test environment [iteration:: v1] ^t0\n"
+  },
+  "follow": "projects/Gateway/PRD.md",
+  "turns": [
+    {
+      "user": "规划 v1 迭代，容量 2 个任务",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "query_blocks",
+              "args": {
+                "note": "projects/Gateway/PRD.md",
+                "field": "status = accepted"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "a1",
+              "name": "propose_actions",
+              "args": {
+                "items": [
+                  {
+                    "text": "p99 under 50 ms at 10k QPS",
+                    "target": "projects/Gateway/PRD.md",
+                    "source": "[[projects/Gateway/PRD#^r1]]",
+                    "fields": {
+                      "reach": "4",
+                      "impact": "5",
+                      "confidence": "3",
+                      "effort": "2",
+                      "score": "30"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w1",
+              "name": "set_block_field",
+              "args": {
+                "path": "projects/Gateway/PRD.md",
+                "block": "^r1",
+                "key": "iteration",
+                "value": "v1"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "a2",
+              "name": "propose_actions",
+              "args": {
+                "items": [
+                  {
+                    "text": "write the load test plan",
+                    "target": "projects/Gateway/PRD.md",
+                    "source": "[[projects/Gateway/PRD#^r1]]",
+                    "fields": {
+                      "iteration": "v1"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w2",
+              "name": "append_note",
+              "args": {
+                "path": "projects/Gateway/PRD.md",
+                "anchor": "Iteration v1",
+                "content": "- [ ] write the load test plan [iteration:: v1]"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c2",
+              "name": "query_blocks",
+              "args": {
+                "kind": "task",
+                "field": "iteration = v1"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "v1 收了 1 条需求 [[projects/Gateway/PRD#^r1]]，拆成 1 个任务，加上已有的共 2 个，正好在容量内。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "tool_output_contains": [
+      {
+        "id": "c1",
+        "text": "p99 under 50 ms"
+      },
+      {
+        "id": "a2",
+        "text": "- write the load test plan  → projects/Gateway/PRD.md [iteration:: v1]"
+      },
+      {
+        "id": "c2",
+        "text": "write the load test plan"
+      },
+      {
+        "id": "c2",
+        "text": "agree the test environment"
+      }
+    ],
+    "note_contains": [
+      {
+        "path": "projects/Gateway/PRD.md",
+        "text": "[iteration:: v1] ^r1"
+      },
+      {
+        "path": "projects/Gateway/PRD.md",
+        "text": "- [ ] agree the test environment [iteration:: v1] ^t0\n- [ ] write the load test plan [iteration:: v1]"
+      }
+    ]
+  }
+}

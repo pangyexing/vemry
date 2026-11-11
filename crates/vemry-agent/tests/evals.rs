@@ -328,7 +328,15 @@ fn check(
             let text = c["text"].as_str().unwrap();
             let found = events.iter().any(|e| matches!(e, AgentEvent::ToolCallFinished { id: eid, output, .. } if eid == id && output.contains(text)));
             if !found {
-                fail(&format!("tool {id} output lacks {text:?}"));
+                // what the tool did say, so a fixture that expects too much of a preview reads as that
+                let got: Vec<&str> = events
+                    .iter()
+                    .filter_map(|e| match e {
+                        AgentEvent::ToolCallFinished { id: eid, output, .. } if eid == id => Some(output.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                fail(&format!("tool {id} output lacks {text:?}; it was {got:?}"));
             }
         }
     }

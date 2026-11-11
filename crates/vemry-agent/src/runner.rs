@@ -1321,8 +1321,10 @@ impl AgentRunner {
                 if items.is_empty() {
                     return Ok("The user kept none of the items; write nothing — what was proposed stays where it is.".into());
                 }
+                // The list first, the instruction after it: the UI's preview of a tool
+                // result is its opening, and what the user kept is what they look for there
                 Ok(format!(
-                    "The user kept {} item(s), as edited below. Write each into its target now — append_note as a task line (`- [ ] text [owner:: x] 📅 due`) under the right heading, update_task for an existing task, or move_blocks for an item that is a block already in the vault (a tidy-up's capture: moved whole, never retyped) — and write nothing that is not on this list:\n{}",
+                    "The user kept {} item(s), as edited:\n{}\n\nWrite each into its target now, in the shape the skill in effect gives that kind of row (a decision, an evidence block, a score); with no skill saying otherwise, append_note as a task line (`- [ ] text [owner:: x] 📅 due`) under the right heading, update_task for an existing task, or move_blocks for an item that is a block already in the vault (a tidy-up's capture: moved whole, never retyped). Write nothing that is not on this list.",
                     items.len(),
                     format_action_items(&items)
                 ))

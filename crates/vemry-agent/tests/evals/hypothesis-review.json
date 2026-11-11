@@ -1,0 +1,111 @@
+{
+  "name": "hypothesis-review",
+  "vault": {
+    "product/Quiz.md": "# Quiz\n\n## Hypothesis\n\n- [ ] A quiz before the session raises what the group can retell [metric:: questions answered correctly] [expected:: 6 of 10] [status:: open] 📅 2026-09-04 ^h1\n- [ ] an ordinary task 📅 2026-09-04 ^t1\n",
+    "journal/2026-09-05.md": "# 2026-09-05\n\nTried the quiz on the group: 7 of 10 questions answered correctly at the start. ^j1\n"
+  },
+  "follow": "product/Quiz.md",
+  "turns": [
+    {
+      "user": "复查到期的假设",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "query_blocks",
+              "args": {
+                "kind": "task",
+                "field": "expected"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c2",
+              "name": "search_notes",
+              "args": {
+                "query": "answered correctly"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "a1",
+              "name": "propose_actions",
+              "args": {
+                "items": [
+                  {
+                    "text": "A quiz before the session raises what the group can retell",
+                    "target": "product/Quiz.md",
+                    "source": "[[product/Quiz#^h1]]",
+                    "fields": {
+                      "result": "7 of 10 on 2026-09-05",
+                      "status": "open"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w1",
+              "name": "set_block_field",
+              "args": {
+                "path": "product/Quiz.md",
+                "block": "^h1",
+                "key": "result",
+                "value": "7 of 10 on 2026-09-05"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "这条假设 [[product/Quiz#^h1]] 预期 6/10，笔记里记的结果是 7/10 [[journal/2026-09-05#^j1]]。结果已写上，成立与否由你定。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "max_tool_calls": 4,
+    "tool_output_contains": [
+      {
+        "id": "c1",
+        "text": "A quiz before the session"
+      },
+      {
+        "id": "c2",
+        "text": "journal/2026-09-05.md"
+      },
+      {
+        "id": "a1",
+        "text": "[result:: 7 of 10 on 2026-09-05] [status:: open]"
+      }
+    ],
+    "note_contains": [
+      {
+        "path": "product/Quiz.md",
+        "text": "[result:: 7 of 10 on 2026-09-05]"
+      },
+      {
+        "path": "product/Quiz.md",
+        "text": "[status:: open]"
+      },
+      {
+        "path": "product/Quiz.md",
+        "text": "- [ ] A quiz before the session"
+      }
+    ]
+  }
+}

@@ -1317,8 +1317,17 @@ add("atPicker.", {
 # and a generic "what should it work on?".
 add("skill.", {
     "research.title": ("Research a topic", "调研主题"),
-    "research.desc": ("The vault first, verified web sources, one note", "先查库，网页来源要核实，落成一篇笔记"),
+    "research.desc": ("The vault first, verified web sources, one note of claims with their evidence", "先查库，网页来源要核实，落成一篇断言带证据的笔记"),
     "research.ask": ('What to look into? One sentence — @ notes as material', "要调研什么？一句话说清；@ 笔记作为参考材料"),
+    "compare.title": ("Compare side by side", "横向对比"),
+    "compare.desc": ("Papers, products or options in one table, every cell with its source", "论文、竞品或方案排成一张表，每一格都带出处"),
+    "compare.ask": ('What to compare, and along what? @ the notes or clips, or name them', "对比哪几样、比哪些方面？@ 笔记或剪藏，或直接写名字"),
+    "claims.title": ("Claims and evidence", "断言与证据"),
+    "claims.desc": ("A source turned into evidence for your claims; which claims have nothing behind them", "把来源记成证据挂到断言上；哪些断言还没有依据"),
+    "claims.ask": ('Record: @ the source and the note with the claims · Review: @ the note, or Enter for all', "记录：@ 来源和断言所在的笔记 · 审视：@ 那篇笔记，直接回车看全部"),
+    "hypothesis.title": ("Check a hypothesis", "假设验证"),
+    "hypothesis.desc": ("A bet with its metric and review date; when it is due, what the notes show — the verdict is yours", "写下假设、指标和复查日；到期时摆出笔记里的结果，结论由你定"),
+    "hypothesis.ask": ('The hypothesis in one sentence — or Enter to review the ones due', "用一句话写下假设；直接回车则复查到期的假设"),
     "study.title": ("Study a paper", "研读论文"),
     "study.desc": ("Import the source, read it in chapters, check your retelling, cards from the gaps", "导入原文、分章精读、对照批改复述、从缺口出卡片"),
     "study.ask": ('A link or a file to study — and what you read it for (understand / reproduce / survey / interview / review)', "给一个链接或文件；说一句读它为了什么（懂思想 / 复现 / 综述 / 面试 / 审稿）"),
@@ -1326,16 +1335,16 @@ add("skill.", {
     "tutor.desc": ("Explain from the notes, make flashcards, quiz from the due cards", "按笔记讲解、做闪卡、从到期卡片考你"),
     "tutor.ask": ('Explain, make cards or quiz you? Say which — the open or @ note is the material', "讲解、做卡片还是考你？说一句；当前或 @ 的笔记就是材料"),
     "daily-start.title": ("Start the day", "今日启动"),
-    "daily-start.desc": ("Overdue, due today, in progress — three things for today", "过期、今天到期、进行中，定今天三件事"),
+    "daily-start.desc": ("Overdue, due today, and what else is waiting — cards, chapters, captures — narrowed to three things", "过期的、今天到期的，加上待复习的卡片、没复述的章节和没整理的速记，定今天三件事"),
     "daily-start.ask": ('Enter starts the day — add a line if today has a focus', "直接回车开始今天；有重点可以先写一句"),
     "daily-close.title": ("Close the day", "今日收尾"),
     "daily-close.desc": ("Done today, notes touched, carry-over — into the journal", "今天做完了什么、动了哪些笔记、结转什么，记进日志"),
     "daily-close.ask": ('Enter closes the day — anything to record goes first', "直接回车收尾今天；想补记的先写在这里"),
-    "weekly-report.title": ("Weekly report", "周报"),
-    "weekly-report.desc": ("Shipped, slipped, next week — appended to the week's note", "本周完成、延误、下周，追加到本周笔记"),
-    "weekly-report.ask": ("Enter writes this week's report", '直接回车写本周的周报'),
-    "meeting-actions.title": ("Meeting notes into actions", "会议记录变行动项"),
-    "meeting-actions.desc": ("Who, what, by when — reviewed on a card, then written", "谁、做什么、何时，卡片上审阅后写入"),
+    "weekly-report.title": ("Weekly review", "周回顾"),
+    "weekly-report.desc": ("Done, worked on, slipped, next week — into the week's note; a plain report to send on request", "本周完成、推进、延误和下周，追加到本周笔记；需要时另出一份能发给别人的周报"),
+    "weekly-report.ask": ("Enter writes this week's review — say who reads it to get a report to send", '直接回车写本周回顾；要发给别人，说一声给谁看'),
+    "meeting-actions.title": ("Sort out meeting notes", "梳理会议记录"),
+    "meeting-actions.desc": ("Who does what by when, what was decided and why — reviewed on a card, then written", "谁、做什么、何时；定了什么、为什么。卡片上审阅后写入"),
     "meeting-actions.ask": ('@ the meeting notes, or paste them here', "@ 会议记录，或把记录粘贴在这里"),
     "prd.title": ("Write a PRD", "写 PRD"),
     "prd.desc": ("Scattered input into requirement, decision and question blocks", "零散输入变需求、决策与开放问题块"),
@@ -1347,11 +1356,11 @@ add("skill.", {
     "decision-log.desc": ("Which decisions have no evidence, what contradicts, what superseded", "哪些决策没有证据、哪条反馈相悖、谁被替代"),
     "decision-log.ask": ("Which PRD's decisions? @ it — Enter reviews them all", "审视哪份 PRD 的决策？@ 它；直接回车看全部"),
     "iteration-plan.title": ("Plan the iteration", "迭代规划"),
-    "iteration-plan.desc": ("Score the backlog, pick within capacity, tag and write", "给 backlog 打分、按容量挑选、打标签并写迭代笔记"),
+    "iteration-plan.desc": ("Score the backlog, pick within capacity, break the picks into tasks", "给 backlog 打分、按容量挑选，再把入选的需求拆成任务"),
     "iteration-plan.ask": ('The capacity in tasks, and @ the PRD holding the backlog', "本轮容量（几个任务）？@ 装着 backlog 的 PRD"),
-    "retro.title": ("Retro", "复盘"),
-    "retro.desc": ("Shipped, hypotheses, decisions, carry-over — and the release notes", "交付、假设、决策、结转，以及发布说明"),
-    "retro.ask": ('Which iteration? Name it, or @ its note', "复盘哪一轮？写它的名字，或 @ 迭代笔记"),
+    "retro.title": ("Retro and release notes", "迭代复盘与发布说明"),
+    "retro.desc": ("Shipped, hypotheses, decisions, carry-over — or the release notes alone", "交付、假设、决策、结转；也可以只要发布说明"),
+    "retro.ask": ('Which iteration? Name it, or @ its note — say so if you only want the release notes', "复盘哪一轮？写它的名字，或 @ 迭代笔记；只要发布说明就说一声"),
     "brief.title": ("Implementation brief", "实现简报"),
     "brief.desc": ("A brief for a coding agent, and its summary recorded back", "导出给编码 agent 的简报，再把它的总结回填"),
     "brief.ask": ("Export: @ the requirements · Backfill: paste the coding agent's summary", "导出：@ 要交付的需求 · 回填：粘贴编码 agent 的总结"),
@@ -1366,6 +1375,7 @@ add("skill.", {
     "tidy-inbox.ask": ('Enter files inbox.md — @ a journal note or another inbox instead', "直接回车整理 inbox.md；要整理某篇日志或别的收件箱就 @ 它"),
 })
 add("skillGroup.", {
+    "study": ("Study", "研读"),
     "research": ("Research", "研究"),
     "daily": ("Daily", "日常"),
     "product": ("Product", "产品"),
@@ -1739,6 +1749,19 @@ add("chat.", {
                     "not get becomes cards for later. Or ask a question — the answer draws on your "
                     "notes (and the web), with citations you can open.",
                     "贴一篇论文、网页或 PDF 来研读：原文以块落进你的知识库，每一章都链回出处，没读懂的地方变成卡片留给以后。也可以直接提问，回答基于你的笔记（与网络），引用点开即读。"),
+    # The same line for a vault whose focus is research or product work (`welcomeBodyKey` in
+    # src/lib/skills.ts): what to hand over first, in that vault's own terms
+    "welcomeBodyResearch": ("Ask a question or name a topic to look into: your notes are searched first, then the "
+                            "web, every source is marked verified or not, and what holds up lands in a note as "
+                            "claims with the evidence under them. Papers, products or options can be set side by "
+                            "side in one table, every cell with its source.",
+                            "提一个问题，或给一个要调研的主题：先查你的笔记，再查网络，每个来源都标明是否核实，站得住的结论落成一篇笔记，断言下面就是证据。论文、竞品或方案也可以排成一张表横向对比，每一格都带出处。"),
+    "welcomeBodyProduct": ("Hand over the feedback, the meeting notes and the pages you clipped: requirements, "
+                           "decisions and open questions come back as blocks you can query, each decision with "
+                           "what it rests on, and the next iteration as a brief a coding agent can take as it "
+                           "stands. Or ask a question — the answer draws on your notes (and the web), with "
+                           "citations you can open.",
+                           "把反馈、会议记录和剪藏的网页交过来：需求、决策和开放问题变成可以查询的块，每条决策都带着依据，下一轮迭代可以导出成编码 agent 直接能用的简报。也可以直接提问，回答基于你的笔记（与网络），引用点开即读。"),
     "welcomeMore": ("More methods ({n})", "更多方法（{n}）"),
     "welcomeLess": ("Fewer methods", "收起"),
     "setupTitle": ("Connect a model to start", "先接入一个模型"),
@@ -2113,7 +2136,6 @@ add("settings.", {
                    "AI 做对应任务时照着做的方法。「自定义」会生成你自己的一份，替代内置版。"),
     "skillsFocus": ("Methods shown first", "优先展示的方法"),
     "skillsFocusHint": ("The group the research panel opens on in this vault; the rest stay one click away.", "这个知识库的研究面板先展示哪一组方法，其余的点一下就展开。"),
-    "skillsFocusStudy": ("Study and research", "研读与研究"),
     "mcp": ("Coding agents (MCP)", "编码 agent（MCP）"),
     "mcpHint": ("A read-only server a coding agent can start for this vault. It reads what the AI here may read: privacy zones and private blocks do not exist for it, and it cannot write.",
                 "编码 agent 可以为这个知识库启动的只读服务。它读到的和这里的 AI 一样：隐私区和私密块对它不存在，它也写不了。"),

@@ -40,6 +40,9 @@ const READ_SKILL_MAX_CHARS: usize = 30_000;
 /// tells it to answer in the user's language (design constraint 3 in CLAUDE.md).
 const BUILTIN_FILES: &[(&str, &str)] = &[
     ("research.md", include_str!("../skills/research.md")),
+    ("claims.md", include_str!("../skills/claims.md")),
+    ("compare.md", include_str!("../skills/compare.md")),
+    ("hypothesis.md", include_str!("../skills/hypothesis.md")),
     ("daily-start.md", include_str!("../skills/daily-start.md")),
     ("daily-close.md", include_str!("../skills/daily-close.md")),
     ("meeting-actions.md", include_str!("../skills/meeting-actions.md")),

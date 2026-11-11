@@ -4,7 +4,7 @@
   import { t } from "$lib/i18n/i18n.svelte";
   import { isImeKeydown } from "$lib/ime";
   import { scaffold } from "$lib/scaffold";
-  import { skillDesc, skillSourceLabel } from "$lib/skills";
+  import { skillDesc, skillSourceLabel, VAULT_FOCUSES } from "$lib/skills";
   import { scripts } from "$lib/stores/scripts.svelte";
   import { settingsUi } from "$lib/stores/settingsUi.svelte";
   import { toast } from "$lib/stores/toast.svelte";
@@ -99,8 +99,9 @@
   {#if form.s}
     <SettingRow id="skills.focus">
       <select {@attach rowControl} value={form.s.vault_focus} onchange={(e) => void form.set({ vault_focus: e.currentTarget.value }, "skills.focus")}>
-        <option value="">{t("settings.skillsFocusStudy")}</option>
-        <option value="product">{t("vaultDialog.tpl.product")}</option>
+        {#each VAULT_FOCUSES as focus (focus)}
+          <option value={focus}>{t(`vaultDialog.tpl.${focus || "study"}`)}</option>
+        {/each}
       </select>
     </SettingRow>
   {/if}

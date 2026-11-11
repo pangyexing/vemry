@@ -2,7 +2,7 @@
 name: study
 description: Study a paper or a long text — import it, read it in chapters, check the retelling, cards from the gaps
 triggers: [study, read this paper, work through, deep read, add an experiment, check my retelling, 精读, 研读, 学这篇, 读这篇论文, 带我读, 加实验, 可加的实验, 检查复述, 精読, この論文を読む, 一緒に読んで, 要約を確認, 정독, 이 논문 읽기, 같이 읽자, 내 요약 확인, étudier, lire cet article, lecture approfondie, vérifier ma reformulation, durcharbeiten, dieses Paper lesen, gründlich lesen, meine Nacherzählung prüfen, estudiar, leer este artículo, lectura a fondo, revisar mi resumen]
-version: 2
+version: 3
 ---
 
 # Study
@@ -97,17 +97,19 @@ card is the reader's progress bar, not a receipt at the end.
   reading → retold → done)`). Without it the rows show the status as a plain
   chip; the skill does not create the type (a `.vemry/` file is the user's to
   add, from "block type…" in the command palette).
-  After it, `## 可加的实验` when any chapter's experiment was listed rather than
-  written (see the lab block below): one line per experiment — the chapter as a
-  [[link]], what to move, what to watch — so the reader picks the next one.
+  After it, an *experiments to add* section when any chapter's experiment was
+  listed rather than written (see the lab block below): one line per experiment
+  — the chapter as a [[link]], what to move, what to watch — so the reader picks
+  the next one.
 - Language: everything written for the reader — the hub's sections, every
   chapter heading, the explanations, a lab block's caption, the cards, the
   retelling check — is in the user's language. The section list below gives each
   heading's meaning, not its text: a Chinese reader's chapter reads `## 一句话`,
   `## 原文`, `## 记号`, `## 试一试`, `## 失效条件`, `## 问题`, `## 我的话`, and the
-  hub `## 已知`, `## 待学`, `## 章节`; an English reader's, "In one sentence",
-  "From the paper", "Notation", "Try it", "Where it stops holding", "Question",
-  "In my words". What is machine-read stays as written here: the `#chapter` tag,
+  hub `## 已知`, `## 待学`, `## 章节`, `## 可加的实验`; an English reader's, "In one
+  sentence", "From the paper", "Notation", "Try it", "Where it stops holding",
+  "Question", "In my words", and the hub "Known", "To learn", "Chapters",
+  "Experiments to add". What is machine-read stays as written here: the `#chapter` tag,
   the `status::` values (unread, reading, retold, done), the folder and file
   names, the block ids. The source note stays in the paper's own language: it is
   a quotation. The Format section below says how formulas and punctuation are
@@ -153,8 +155,8 @@ card is the reader's progress bar, not a receipt at the end.
   What the first session writes is decided by budget: the experiments of the
   chapters that carry the core mechanism — the ones that make this paper this
   paper — are written now; every other chapter that qualifies gets its
-  experiment listed instead, under `## 可加的实验` in the hub (heading in the
-  user's language), one line each: the chapter, what to move, what to watch. A
+  experiment listed instead, under the hub's *experiments to add* section, one
+  line each: the chapter, what to move, what to watch. A
   later "add the … experiment" turns one line into a block in its chapter's
   *try it* section and removes the line. Survey, interview and review goals
   list, never write, unless asked; reproduce writes them all.

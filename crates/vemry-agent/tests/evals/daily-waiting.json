@@ -1,0 +1,112 @@
+{
+  "name": "daily-waiting",
+  "vault": {
+    "papers/vaswani-2017/cards.md": "# Cards\n\n> [!card] Why divide by the square root of d_k?\n> To keep the dot products from saturating the softmax.\n> [due:: 2026-09-05] #card\n\n> [!card] What does a head attend to?\n> A learned subspace of the keys.\n> [due:: 2026-09-20] #card\n",
+    "papers/vaswani-2017/chapters/01 Attention.md": "# Scaled dot-product attention\n#chapter [status:: reading]\n\n## In one sentence\n\nWeights from dot products.\n",
+    "papers/vaswani-2017/chapters/02 Heads.md": "# Multi-head attention\n#chapter [status:: done]\n\n## In one sentence\n\nSeveral subspaces at once.\n",
+    "inbox.md": "# Inbox\n\n- compare warmup schedules *(2026-09-04 08:10)* ^i1\n- ask Lin about the dataset *(2026-09-05 21:40)* ^i2\n",
+    "research/Attention.md": "# Is attention explanation?\n\n> [!claim] Some heads settle on a fixed relative offset ^offsets\n",
+    "projects/Reproduce.md": "# Reproduce\n\n- [ ] run the baseline 📅 2026-09-06 ^t1\n"
+  },
+  "turns": [
+    {
+      "user": "今日启动",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "query_blocks",
+              "args": {
+                "kind": "task",
+                "task_state": "todo",
+                "due_before": "2026-09-06"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c2",
+              "name": "aggregate_blocks",
+              "args": {
+                "tag": "card",
+                "field": "due < 2026-09-07",
+                "group_by": "note"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c3",
+              "name": "query_blocks",
+              "args": {
+                "tag": "chapter",
+                "text": "#chapter"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c4",
+              "name": "query_blocks",
+              "args": {
+                "note": "inbox.md",
+                "kind": "list_item"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c5",
+              "name": "query_blocks",
+              "args": {
+                "kind": "claim"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c6",
+              "name": "query_blocks",
+              "args": {
+                "kind": "evidence"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "今天三件事：跑基线 [[projects/Reproduce#^t1]]；复述读到一半的那章 [[papers/vaswani-2017/chapters/01 Attention]]；[[research/Attention#^offsets]] 还没有依据。另有 1 张卡片到期、2 条速记待整理。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "no_writes": true,
+    "tool_output_contains": [
+      {
+        "id": "c1",
+        "text": "run the baseline"
+      },
+      {
+        "id": "c2",
+        "text": "papers/vaswani-2017/cards\t1"
+      },
+      {
+        "id": "c3",
+        "text": "reading"
+      },
+      {
+        "id": "c4",
+        "text": "ask Lin about the dataset"
+      },
+      {
+        "id": "c5",
+        "text": "offsets"
+      }
+    ]
+  }
+}

@@ -185,7 +185,7 @@ pub const ACTIONS_MAX_ITEMS: usize = 20;
 pub fn propose_actions_def() -> ToolDef {
     ToolDef::function(FunctionSpec {
         name: "propose_actions".into(),
-        description: "Propose a list of items to write into the vault — action items from a meeting, tasks from an inbox, moves in a tidy-up — and wait for the user's review. Each item: text (a task line without the checkbox), owner, due (YYYY-MM-DD, resolved from relative dates against today), target (the note it belongs in, vault-relative path) and source (the sentence or block it came from). An item with no home stays where it is: stay = true and no target — the card shows it as staying, and it comes back only if the user gives it a target. Call it once with the whole list, before writing anything; the result is the list the user kept, as edited — then write each item into its target with append_note (as `- [ ] text [owner:: x] 📅 due`) or update_task.".into(),
+        description: "Propose a list of items to write into the vault — action items and decisions from a meeting, captures to file, moves in a tidy-up, evidence to record, scores to set — and wait for the user's review. Each item: text (what the row is: a task line without the checkbox, a quotation, a move in words), owner, due (YYYY-MM-DD, resolved from relative dates against today), target (the note it belongs in, vault-relative path), source (the sentence or block it came from) and fields (further values the user can edit on the row). An item with no home stays where it is: stay = true and no target — the card shows it as staying, and it comes back only if the user gives it a target. Call it with the whole list at once, before writing any of it; the result is the list the user kept, as edited — then write each kept item in the shape the skill in effect gives it, and with no skill as a task: append_note (`- [ ] text [owner:: x] 📅 due`), or update_task for one that exists.".into(),
         parameters: json!({
             "type": "object",
             "properties": {
@@ -200,7 +200,7 @@ pub fn propose_actions_def() -> ToolDef {
                             "target": {"type": "string", "description": "Vault-relative note path the item should land in — a note outside any attachments/ folder (those hold a note's files, never its content)"},
                             "source": {"type": "string", "description": "Where it came from: a [[note#handle]] or the quoted sentence"},
                             "stay": {"type": "boolean", "description": "true for an item that stays where it already is (a capture with no home): shown as staying and unticked, written only if the user gives it a target; leave target out"},
-                            "fields": {"type": "object", "description": "Extra editable fields, key → value (a scoring's reach / impact / confidence / effort); write them afterwards with set_block_field", "additionalProperties": {"type": "string"}}
+                            "fields": {"type": "object", "description": "Extra editable fields, key → value: a scoring's reach / impact / confidence / effort, an evidence block's feature, the claim an evidence row supports, `type` for a row that is not a task (a decision, a claim). The skill in effect says which are written afterwards with set_block_field and which only describe the row", "additionalProperties": {"type": "string"}}
                         },
                         "required": ["text"]
                     }
@@ -398,7 +398,7 @@ pub fn tool_defs() -> Vec<ToolDef> {
         ),
         f(
             "audit_links",
-            "The vault's link health in one call: unresolved [[wikilinks]] (with the note and block they sit in), orphan notes nothing links to, evidence whose supports:: reaches no claim, and clips of the same page. Optionally scoped to one folder. Use it before a tidy-up and propose fixes with propose_actions.",
+            "The vault's link health in one call: unresolved [[wikilinks]] (with the note and block they sit in), orphan notes nothing links to, evidence whose supports: reaches no claim, and clips of the same page. Optionally scoped to one folder. Use it before a tidy-up and propose fixes with propose_actions.",
             json!({
                 "type": "object",
                 "properties": {"folder": {"type": "string", "description": "Only notes under this folder"}}

@@ -345,8 +345,8 @@ pub fn vault_create(app: AppHandle, state: State<'_, AppState>, path: String, na
         }
         None => None,
     };
-    if template == VaultTemplate::Product {
-        config_set_at(&meta, FOCUS_KEY, serde_json::Value::String(FOCUS_PRODUCT.into()))?;
+    if let Some(focus) = template.focus() {
+        config_set_at(&meta, FOCUS_KEY, serde_json::Value::String(focus.into()))?;
     }
     let vault = vault_open(app, state, path, Some(name))?;
     Ok(VaultCreated { vault, start_note })
@@ -361,7 +361,7 @@ pub struct VaultCreated {
 
 /// What a new vault is created for. A template is a starting point and nothing more:
 /// the block types its notes use, one starter note in the reader's language, and —
-/// for product work — which methods the research panel leads with. Every part is an
+/// for research and for product work — which methods the research panel leads with. Every part is an
 /// ordinary file or config key the user can change afterwards; nothing about the
 /// vault is locked to its template.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -394,6 +394,16 @@ impl VaultTemplate {
         }
     }
 
+    /// The focus the template writes into the vault's config: none for study (the
+    /// default) and for a blank vault.
+    fn focus(self) -> Option<&'static str> {
+        match self {
+            Self::Blank | Self::Study => None,
+            Self::Research => Some(FOCUS_RESEARCH),
+            Self::Product => Some(FOCUS_PRODUCT),
+        }
+    }
+
     /// The starter note's text: the catalog's, with the methods and views it points
     /// at named as the interface names them.
     fn starter(self, lang: crate::i18n::Lang) -> Option<String> {
@@ -413,16 +423,24 @@ impl VaultTemplate {
 
 /// The key in .vemry/config.json naming which methods the research panel leads
 /// with in this vault. It travels with the vault: it describes what the vault is
-/// for, not a consent. Absent = study and research, the default.
+/// for, not a consent. Absent = study, the default.
 const FOCUS_KEY: &str = "focus";
+const FOCUS_RESEARCH: &str = "research";
 const FOCUS_PRODUCT: &str = "product";
 
-/// The vault's focus as the settings serve it: "product", or "" for the default.
-fn vault_focus(vault: &Vault) -> String {
-    match vault_config_get(vault, FOCUS_KEY).as_ref().and_then(|v| v.as_str()) {
-        Some(FOCUS_PRODUCT) => FOCUS_PRODUCT.into(),
-        _ => String::new(),
+/// A focus the app knows, or None: an unknown value in a config file (a newer
+/// build's, a typo) reads as the default rather than as an error.
+fn known_focus(value: &str) -> Option<&'static str> {
+    match value {
+        FOCUS_RESEARCH => Some(FOCUS_RESEARCH),
+        FOCUS_PRODUCT => Some(FOCUS_PRODUCT),
+        _ => None,
     }
+}
+
+/// The vault's focus as the settings serve it: "research", "product", or "" for the default.
+fn vault_focus(vault: &Vault) -> String {
+    vault_config_get(vault, FOCUS_KEY).as_ref().and_then(|v| v.as_str()).and_then(known_focus).unwrap_or_default().to_string()
 }
 
 /// What "create" accepts as a place for a new vault: a path that does not exist
@@ -1495,8 +1513,8 @@ pub struct SettingsView {
     pub capture_target: settings::CaptureTarget,
     pub capture_pinned_path: String,
     pub capture_pinned_heading: String,
-    /// Which methods the research panel leads with in the open vault: "product", or
-    /// "" for study and research (`focus` in its `.vemry/config.json`, like the pin).
+    /// Which methods the research panel leads with in the open vault: "research", "product", or
+    /// "" for study (`focus` in its `.vemry/config.json`, like the pin).
     pub vault_focus: String,
     /// The vault a capture from a phone lands in (None = the open vault; settings.rs).
     pub inbox_vault: Option<String>,
@@ -1762,7 +1780,7 @@ pub fn settings_set(app: AppHandle, update: SettingsUpdate) -> Result<(), String
         let state = app.state::<AppState>();
         let guard = crate::lock(&state.vault);
         if let Some(vault) = guard.as_ref() {
-            let value = if v == FOCUS_PRODUCT { serde_json::Value::String(v) } else { serde_json::Value::Null };
+            let value = known_focus(&v).map_or(serde_json::Value::Null, |f| serde_json::Value::String(f.into()));
             // A refusal (a read-only vault) is returned with the pin's, after the rest has landed
             if vault_focus(vault) != value.as_str().unwrap_or_default() {
                 pin_refused = pin_refused.or(vault_config_set(vault, FOCUS_KEY, value).err());
@@ -3012,6 +3030,14 @@ mod tests {
         }
         let study = T::Study.starter(crate::i18n::Lang::En).unwrap();
         assert!(study.contains(&crate::i18n::t(crate::i18n::Lang::En, "skill.study.title")));
+        // the focus a template writes is one the settings read back; study is the default and writes none
+        assert_eq!(T::Blank.focus(), None);
+        assert_eq!(T::Study.focus(), None);
+        for template in [T::Research, T::Product] {
+            let focus = template.focus().unwrap();
+            assert_eq!(super::known_focus(focus), Some(focus), "{template:?}");
+        }
+        assert_eq!(super::known_focus("nonsense"), None);
     }
 
     use super::decode_path_header;

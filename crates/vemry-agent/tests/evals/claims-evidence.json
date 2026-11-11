@@ -1,0 +1,128 @@
+{
+  "name": "claims-evidence",
+  "vault": {
+    "research/Attention.md": "# Is attention explanation?\n\n## Claims\n\n> [!claim] Attention weights often disagree with other measures of which inputs mattered ^disagree\n\n> [!claim] Some heads settle on a fixed relative offset ^offsets\n",
+    "clips/Jain 2019.md": "---\nsource: https://arxiv.org/abs/1902.10186\n---\n# Attention is not Explanation\n\nAttention weights correlate only weakly with gradient-based measures of feature importance. ^p1\n"
+  },
+  "follow": "research/Attention.md",
+  "turns": [
+    {
+      "user": "把这篇剪藏记成证据，挂到它支持的断言上",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "query_blocks",
+              "args": {
+                "kind": "claim",
+                "note": "research/Attention.md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c2",
+              "name": "query_blocks",
+              "args": {
+                "kind": "evidence"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c3",
+              "name": "read_note",
+              "args": {
+                "path": "clips/Jain 2019.md"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "a1",
+              "name": "propose_actions",
+              "args": {
+                "items": [
+                  {
+                    "text": "Attention weights correlate only weakly with gradient-based measures of feature importance",
+                    "target": "research/Attention.md",
+                    "source": "[[clips/Jain 2019#^p1]]",
+                    "fields": {
+                      "claim": "disagree"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w1",
+              "name": "append_note",
+              "args": {
+                "path": "research/Attention.md",
+                "anchor": "Claims",
+                "content": "> [!evidence] Attention weights correlate only weakly with gradient-based measures of feature importance ([[clips/Jain 2019]])\n> supports:[[research/Attention#^disagree]]"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c4",
+              "name": "query_blocks",
+              "args": {
+                "kind": "evidence",
+                "note": "research/Attention.md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c5",
+              "name": "audit_links",
+              "args": {
+                "folder": "research"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "记了 1 条证据，挂在 [[research/Attention#^disagree]] 上，出处是 [[clips/Jain 2019#^p1]]；[[research/Attention#^offsets]] 仍然没有依据。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "tool_output_contains": [
+      {
+        "id": "a1",
+        "text": "[claim:: disagree]"
+      },
+      {
+        "id": "c4",
+        "text": "research/Attention#^disagree"
+      },
+      {
+        "id": "c5",
+        "text": "## Dangling supports (0)"
+      }
+    ],
+    "note_contains": [
+      {
+        "path": "research/Attention.md",
+        "text": "> [!evidence] Attention weights correlate only weakly with gradient-based measures of feature importance ([[clips/Jain 2019]])\n> supports:[[research/Attention#^disagree]]"
+      }
+    ]
+  }
+}

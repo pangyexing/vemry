@@ -57,6 +57,10 @@ export async function runMain() {
     vault.rightOpen = true;
     vault.rightTab = "agent";
     p.check("the welcome's first scene is product", await p.until(() => text(".welcome-group-label") === t("skillGroup.product")), text(".welcome-group-label"));
+    // a product starts from what is known about its users and its alternatives: research stands beside it, the rest is folded
+    const scenes = [...document.querySelectorAll(".welcome-group-label")].map((e) => e.textContent?.trim()).filter(Boolean);
+    p.check("research stands beside product, the rest folded", scenes.join() === [t("skillGroup.product"), t("skillGroup.research")].join(), scenes);
+    p.check("the welcome's line is the product one", text(".welcome-hint") === t("chat.welcomeBodyProduct"), text(".welcome-hint"));
     if (prefs.chatUnready) {
       p.check("with no model, the setup comes first", !!q(".welcome .setup"));
       p.check("each way in is one button", document.querySelectorAll(".welcome .setup .setup-opt").length === 2);
