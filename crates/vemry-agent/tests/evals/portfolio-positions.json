@@ -1,0 +1,84 @@
+{
+  "name": "portfolio-positions",
+  "vault": {
+    "invest/holdings.md": "# Holdings\n\n- [[invest/CSI 300 ETF (510300)]] [class:: equity] [value:: 60000] [asof:: 2026-09-01] ^p-csi\n- Gold bullion [class:: gold] [value:: 25000] [asof:: 2026-06-30] ^p-gold\n\nPlan: equity no more than 70 %. ^plan\n",
+    "invest/CSI 300 ETF (510300).md": "# CSI 300 ETF\n\n> [!claim] Large caps trade at their lowest price-to-book in ten years ^c-pb\n\n## What to watch\n\n- [ ] the semi-annual index rebalancing 📅 2026-08-30 ^w1\n"
+  },
+  "turns": [
+    {
+      "user": "检视一下我的持仓",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "query_blocks",
+              "args": {
+                "note": "invest/holdings.md",
+                "kind": "list_item",
+                "field": "value"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c2",
+              "name": "query_blocks",
+              "args": {
+                "kind": "claim",
+                "note": "invest/CSI 300 ETF (510300).md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c3",
+              "name": "query_blocks",
+              "args": {
+                "kind": "evidence"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c4",
+              "name": "query_blocks",
+              "args": {
+                "note": "invest/CSI 300 ETF (510300).md",
+                "kind": "task",
+                "task_state": "todo",
+                "due_before": "2026-09-06"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "两笔持仓。沪深300ETF [[invest/holdings#^p-csi]] 靠的是 [[invest/CSI 300 ETF (510300)#^c-pb]]，这条断言还没有证据，指数调整这件事 [[invest/CSI 300 ETF (510300)#^w1]] 已过期未看。黄金 [[invest/holdings#^p-gold]] 没有任何笔记，数值是 6 月 30 日的，已经过时。你写的计划是权益不超过 70% [[invest/holdings#^plan]]；占比请在持仓笔记里点运行看。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "no_writes": true,
+    "tool_output_contains": [
+      {
+        "id": "c1",
+        "text": "p-csi"
+      },
+      {
+        "id": "c1",
+        "text": "p-gold"
+      },
+      {
+        "id": "c4",
+        "text": "index rebalancing"
+      }
+    ]
+  }
+}

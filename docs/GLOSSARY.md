@@ -122,6 +122,18 @@ The interface uses the word that reads best (**Reader**); architecture prose use
 | 复习 | Review | 復習 | 복습 | Révision | Wiederholen | Repaso |
 | 会话回放 | Session Replay | セッション再生 | 세션 다시 보기 | Déroulé de session | Sitzungswiedergabe | Reproducción de sesión |
 
+## Investing and short drama
+
+| Chinese | English | Japanese | Korean | French | German | Spanish | Do not use |
+|---|---|---|---|---|---|---|---|
+| 理财 | investing | 資産運用 | 투자 | investissement | Geldanlage | inversión | wealth management, trading, finance (the app keeps the reasons; it does not manage money) |
+| 标的 | asset | 投資対象 | 투자 대상 | actif | Anlage | activo | security, instrument, target, ticker (that is its code) |
+| 持仓 | holdings (one of them: a position) | 保有資産 | 보유 자산 | positions | Positionen | posiciones | portfolio items, assets (taken by 标的) |
+| 短剧 | short drama | ショートドラマ | 숏폼 드라마 | série courte | Kurzserie | serie corta | micro-drama, mini-series, vertical drama, skit |
+| 设定集 | story bible | 設定資料 | 설정집 | bible (de la série) | Serienbibel | biblia (de la serie) | world book, character sheet (that is one part of it) |
+| 分集大纲 | episode plan | 各話プロット | 회차별 플롯 | plan des épisodes | Episodenplan | plan de episodios | outline (the method's name, not the note), beat sheet |
+| 钩子 | hook | フック | 훅 | accroche | Hook | gancho | cliffhanger (one kind of hook), teaser |
+
 ## Clipping and browsing
 
 | Chinese | English | Japanese | Korean | French | German | Spanish | Do not use |

@@ -1430,6 +1430,60 @@ mod tests {
         assert!(r.output.contains("got:42"), "got: {}", r.output);
     }
 
+    /// The portfolio-review skill hands the model one block to write into the holdings
+    /// note verbatim. It is code nobody reviews before Run, so it is run here, from the
+    /// skill's own file, against the line shape the skill prescribes: a change to the
+    /// query hit, the field shape or the lab API that breaks it fails this test.
+    #[test]
+    fn the_allocation_block_of_the_portfolio_skill_runs() {
+        let skill = include_str!("../../vemry-agent/skills/portfolio-review.md");
+        let open = skill.find("```js\n").expect("the skill carries its block") + "```js\n".len();
+        let code = &skill[open..open + skill[open..].find("\n```").expect("the block closes")];
+        let (_d, vault) = fixture(&[]);
+        {
+            let guard = vault.lock().unwrap();
+            let root = guard.as_ref().unwrap().root().to_path_buf();
+            fs::create_dir_all(root.join("invest")).unwrap();
+            fs::write(
+                root.join("invest/holdings.md"),
+                "# Holdings\n\n- [[invest/CSI 300 ETF (510300)]] [class:: equity] [value:: 60000] [asof:: 2026-11-01]\n\
+                 - Gold bullion [class:: gold] [value:: 25,000] [asof:: 2026-10-15]\n\
+                 - [[invest/Treasury 2030|Treasury bond]] [class:: bond] [value:: 15000]\n\
+                 - a remark with no value [class:: equity]\n\
+                 - [ ] a task is not a position [value:: 99999]\n",
+            )
+            .unwrap();
+        }
+        vault.lock().unwrap().as_mut().unwrap().rescan().unwrap();
+        let bridge = TestBridge::new(true);
+        let host = spawn_host(&vault, &bridge, false);
+        let r = host.eval_block(code, Some("invest/holdings.md".into()), None);
+        assert_eq!(r.error, None, "{}", r.output);
+        let spec = r.lab.expect("the block is a lab");
+        assert_eq!(spec.views.len(), 2);
+        // the share of each class, in the order the positions were met (largest first)
+        match &spec.views[0] {
+            lab::LabView::Bars { labels, series, .. } => {
+                assert_eq!(labels, &["equity", "gold", "bond"]);
+                assert_eq!(series[0].values, vec![Some(60.0), Some(25.0), Some(15.0)]);
+            }
+            other => panic!("{other:?}"),
+        }
+        // one row a position, named by its link's last segment or its alias, largest first
+        match &spec.views[1] {
+            lab::LabView::Table { columns, rows, .. } => {
+                assert_eq!(columns, &["position", "class", "value", "share %", "as of"]);
+                assert_eq!(rows.len(), 3, "a line with no value and a task are not positions");
+                assert_eq!(rows[0][0], Some(lab::Cell::Text("CSI 300 ETF (510300)".into())));
+                assert_eq!(rows[0][3], Some(lab::Cell::Number(60.0)));
+                assert_eq!(rows[1][0], Some(lab::Cell::Text("Gold bullion".into())));
+                assert_eq!(rows[1][2], Some(lab::Cell::Number(25000.0)));
+                assert_eq!(rows[2][0], Some(lab::Cell::Text("Treasury bond".into())));
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+
     #[test]
     fn lab_blocks_declare_controls_and_take_params_back() {
         let (_d, vault) = fixture(&[]);

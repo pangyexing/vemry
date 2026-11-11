@@ -1,0 +1,90 @@
+{
+  "name": "drama-continuity",
+  "vault": {
+    "drama/The Second Contract/bible.md": "# The Second Contract\n\n## Characters\n\nLin, 29, a junior lawyer. Her mother died when she was twelve. ^ch-lin\n",
+    "drama/The Second Contract/plan.md": "# Episode plan\n\n- 1 · Lin is handed a contract to file → one page in it is signed twice [status:: drafted] ^e1\n- 2 · She confronts Chen → he says the second signature is her mother's [status:: drafted] ^e2\n",
+    "drama/The Second Contract/episodes/01.md": "# Episode 1\n\n## 1 · Archive room · night\n\n**LIN**: *(on the phone)* I'll call you back, Mum. ^s1-call\n\nLin turns the page. Two signatures, one line. ^s1-hook\n",
+    "drama/The Second Contract/episodes/02.md": "# Episode 2\n\n## 1 · Chen's office · night\n\n**CHEN**: Look again. It is your mother's. ^s2-hook\n\nLin nods, files the page, and goes home. ^s2-end\n"
+  },
+  "turns": [
+    {
+      "user": "检查这部剧的连贯性和钩子",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "read_note",
+              "args": {
+                "path": "drama/The Second Contract/bible.md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c2",
+              "name": "read_note",
+              "args": {
+                "path": "drama/The Second Contract/plan.md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c3",
+              "name": "list_notes",
+              "args": {
+                "folder": "drama/The Second Contract/episodes"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c4",
+              "name": "read_note",
+              "args": {
+                "path": "drama/The Second Contract/episodes/01.md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c5",
+              "name": "read_note",
+              "args": {
+                "path": "drama/The Second Contract/episodes/02.md"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "| 集 | 类型 | 问题 | 位置 |\n|---|---|---|---|\n| 1 | 连贯性 | 设定里母亲在她十二岁时去世，这一集她在给母亲打电话 | [[drama/The Second Contract/bible#^ch-lin]] [[drama/The Second Contract/episodes/01#^s1-call]] |\n| 2 | 钩子 | 大纲定的钩子之后又写了收尾，这一集结束时没有悬而未决的事 | [[drama/The Second Contract/plan#^e2]] [[drama/The Second Contract/episodes/02#^s2-end]] |\n\n连贯性 1 条，钩子 1 条；没有问题的集数：无。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "no_writes": true,
+    "max_tool_calls": 5,
+    "tool_output_contains": [
+      {
+        "id": "c3",
+        "text": "episodes/01.md"
+      },
+      {
+        "id": "c3",
+        "text": "episodes/02.md"
+      },
+      {
+        "id": "c5",
+        "text": "goes home"
+      }
+    ]
+  }
+}

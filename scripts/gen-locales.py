@@ -1328,6 +1328,24 @@ add("skill.", {
     "hypothesis.title": ("Check a hypothesis", "假设验证"),
     "hypothesis.desc": ("A bet with its metric and review date; when it is due, what the notes show — the verdict is yours", "写下假设、指标和复查日；到期时摆出笔记里的结果，结论由你定"),
     "hypothesis.ask": ('The hypothesis in one sentence — or Enter to review the ones due', "用一句话写下假设；直接回车则复查到期的假设"),
+    "asset-analysis.title": ("Analyse an asset", "标的分析"),
+    "asset-analysis.desc": ("A stock, a fund or gold: facts with their dates and sources, the case for and against, what to watch", "股票、基金或黄金：事实带日期和出处，看多看空各有依据，列出要盯的事"),
+    "asset-analysis.ask": ('Which asset? Name it or give its code — @ your notes or a report', "分析哪个标的？写名称或代码；@ 你的笔记或研报"),
+    "portfolio-review.title": ("Review the portfolio", "持仓检视"),
+    "portfolio-review.desc": ("What each holding rests on and what is due to be checked; the shares are computed in the note when you press Run", "每笔持仓凭的是什么、哪些该复查了；各类占比在笔记里点运行即算"),
+    "portfolio-review.ask": ('@ your holdings note — Enter takes invest/holdings.md', "@ 你的持仓笔记；直接回车用 invest/holdings.md"),
+    "trade-journal.title": ("Trade journal", "交易记录与复盘"),
+    "trade-journal.desc": ("A buy or a sell written down with its reason at the time; later, the reasoning looked back on", "每笔买卖连同当时的理由记下来；之后回看当时的判断"),
+    "trade-journal.ask": ('What did you buy or sell, and why now? Enter alone reviews the journal', "买了或卖了什么，为什么是现在？直接回车则复盘已有记录"),
+    "drama-outline.title": ("Outline a short drama", "短剧大纲与分集"),
+    "drama-outline.desc": ("From a premise to the story bible and an episode plan, one beat and one hook an episode", "从故事设定到设定集和分集大纲，每集一个转折、一个钩子"),
+    "drama-outline.ask": ('The premise in a sentence or two — how many episodes, how long each?', "用一两句话说故事设定；多少集、每集多长？"),
+    "drama-script.title": ("Write an episode", "写一集剧本"),
+    "drama-script.desc": ("An episode written from its line in the plan, in the bible's voices, ending on its hook", "照分集大纲里的那一行写，人物按设定说话，收在钩子上"),
+    "drama-script.ask": ('Which episode? Give its number — @ the plan when the vault holds several dramas', "写第几集？写集数；库里有多部剧就 @ 它的分集大纲"),
+    "drama-check.title": ("Check continuity and hooks", "连贯性与钩子检查"),
+    "drama-check.desc": ("Contradictions, weak hooks, setups never paid off — every finding cites its lines", "前后矛盾、钩子偏弱、埋了没收的伏笔，每条都指到原文"),
+    "drama-check.ask": ('Which drama? @ its folder or its bible — name a range to check only some episodes', "检查哪部剧？@ 它的文件夹或设定集；只查部分就写集数范围"),
     "study.title": ("Study a paper", "研读论文"),
     "study.desc": ("Import the source, read it in chapters, check your retelling, cards from the gaps", "导入原文、分章精读、对照批改复述、从缺口出卡片"),
     "study.ask": ('A link or a file to study — and what you read it for (understand / reproduce / survey / interview / review)', "给一个链接或文件；说一句读它为了什么（懂思想 / 复现 / 综述 / 面试 / 审稿）"),
@@ -1379,6 +1397,8 @@ add("skillGroup.", {
     "research": ("Research", "研究"),
     "daily": ("Daily", "日常"),
     "product": ("Product", "产品"),
+    "invest": ("Investing", "理财"),
+    "drama": ("Short drama", "短剧"),
     "tidy": ("Tidy", "整理"),
     "vault": ("This vault", "库内"),
 })
@@ -1762,6 +1782,16 @@ add("chat.", {
                            "stands. Or ask a question — the answer draws on your notes (and the web), with "
                            "citations you can open.",
                            "把反馈、会议记录和剪藏的网页交过来：需求、决策和开放问题变成可以查询的块，每条决策都带着依据，下一轮迭代可以导出成编码 agent 直接能用的简报。也可以直接提问，回答基于你的笔记（与网络），引用点开即读。"),
+    "welcomeBodyInvest": ("Name a stock, a fund or gold to look into: the facts come with their dates and sources, "
+                          "the case for and against as claims with their evidence, and what would change the "
+                          "picture as dated things to watch. Keep your holdings and your trades as notes, and "
+                          "look back at what each one rests on. What to buy or sell stays your call.",
+                          "给一只股票、一只基金或黄金来分析：事实带着日期和出处，看多和看空的理由落成带证据的断言，哪些情况会改变判断，列成到期要看的事。持仓和每笔交易都记成笔记，回头看每一笔当时凭的是什么。买还是卖，由你自己定。"),
+    "welcomeBodyDrama": ("Start from a premise: first the story bible, then an episode plan with one beat and one "
+                         "hook an episode. Write an episode from its line in the plan, and have the whole run "
+                         "checked for continuity and hooks, each finding pointing at the lines that disagree. "
+                         "The turns of the story stay yours to choose.",
+                         "从一个故事设定开始：先出设定集，再排分集大纲，每集一个转折、一个钩子。照着大纲里的那一行写一集，再通查全剧的连贯性和钩子，每条问题都指到对不上的原文。故事往哪里拐，由你来选。"),
     "welcomeMore": ("More methods ({n})", "更多方法（{n}）"),
     "welcomeLess": ("Fewer methods", "收起"),
     "setupTitle": ("Connect a model to start", "先接入一个模型"),
@@ -2371,6 +2401,10 @@ add("history.", {
 # cannot call them anything the interface does not.
 add("starter.", {
     "name": ("Start Here", "从这里开始"),
+    "invest": ("# Start here\n\nThis vault is set up for investing: what you look into, what you hold and what you decided, each with the reason written down at the time.\n\n- [ ] Open the research panel, pick *{asset}* and name a stock, a fund or gold\n- [ ] List what you hold in `invest/holdings.md`, one line a position (`- Name [class:: equity] [value:: 82000] [asof:: 2026-11-01]`), then pick *{portfolio}*\n- [ ] After a buy or a sell, pick *{journal}* and say why you did it now\n\nNothing here tells you what to buy or sell: the facts, their sources and your own reasons are kept where you can check them later. Three block types are installed in `.vemry/types/`: decision, hypothesis and question. This note is yours: change it or delete it.\n",
+               "# 从这里开始\n\n这个知识库按理财来准备：研究过什么、持有什么、做过什么决定，每一条都留着当时的理由。\n\n- [ ] 打开研究面板，选「{asset}」，写一只股票、一只基金或黄金\n- [ ] 把持仓列进 `invest/holdings.md`，一行一笔（`- 名称 [class:: equity] [value:: 82000] [asof:: 2026-11-01]`），再选「{portfolio}」\n- [ ] 每次买入或卖出之后，选「{journal}」，说说为什么是现在\n\n这里不会告诉你该买还是该卖：事实、出处和你自己的理由，都留在以后查得到的地方。`.vemry/types/` 里已装好三种块类型：decision、hypothesis 和 question。这篇笔记归你：改写或删掉都行。\n"),
+    "drama": ("# Start here\n\nThis vault is set up for writing a short drama: a story bible, an episode plan and the scripts, each episode with one beat and one hook.\n\n- [ ] Open the research panel, pick *{outline}* and give the premise in a sentence or two\n- [ ] Pick *{script}* and name an episode: it is written from its line in the plan\n- [ ] After a batch of episodes, pick *{check}*: each finding points at the lines that disagree\n\nThe turns of the story are yours: where a choice is open you are asked, and it is not made for you. One block type is installed in `.vemry/types/`: question. This note is yours: change it or delete it.\n",
+              "# 从这里开始\n\n这个知识库按短剧创作来准备：设定集、分集大纲和剧本，每集一个转折、一个钩子。\n\n- [ ] 打开研究面板，选「{outline}」，用一两句话说故事设定\n- [ ] 选「{script}」，写一个集数：它照着分集大纲里的那一行来写\n- [ ] 写完一批之后选「{check}」：每条问题都指到对不上的原文\n\n故事往哪里拐由你定：遇到没定的选择，它会问你，不会替你选。`.vemry/types/` 里已装好一种块类型：question。这篇笔记归你：改写或删掉都行。\n"),
     "study": ("# Start here\n\nThis vault is set up for study: a paper or a long text read chapter by chapter, retold in your own words, with what slipped kept as cards.\n\n- [ ] Open the research panel, pick *{study}* and paste a link, or drop in a PDF\n- [ ] After a chapter, write it in your own words and ask for the retelling to be checked\n- [ ] Open {review} when cards fall due\n\nTwo block types are installed in `.vemry/types/`: chapter and card. This note is yours: change it or delete it.\n",
               "# 从这里开始\n\n这个知识库按研读来准备：一篇论文或长文，分章读完，用自己的话复述，没记住的留成卡片。\n\n- [ ] 打开研究面板，选「{study}」，贴一个链接，或拖进一份 PDF\n- [ ] 读完一章，用自己的话写一遍，让 AI 核对这段复述\n- [ ] 卡片到期时打开「{review}」\n\n`.vemry/types/` 里已装好两种块类型：chapter 和 card。这篇笔记归你：改写或删掉都行。\n"),
     "research": ("# Start here\n\nThis vault is set up for research: questions, claims and the evidence that bears on them, each one a block that can be cited on its own.\n\n- [ ] On an empty line type `/claim` and state something you want to test\n- [ ] Clip a source in the built-in browser, then type `/evidence` and point it at the claim\n- [ ] Open {claims}: a claim with nothing behind it says so\n\nOr open the research panel and pick *{research}*: the vault is searched first, then the web, and each source is marked verified or not.\n\nTwo block types are installed in `.vemry/types/`: question and hypothesis. This note is yours: change it or delete it.\n",
@@ -2442,6 +2476,10 @@ add("vaultDialog.", {
     "tpl.researchDesc": ("Questions, claims and the evidence behind them", "问题、断言和背后的证据"),
     "tpl.product": ("Product work", "产品工作"),
     "tpl.productDesc": ("Requirements, decisions and iterations as blocks", "需求、决策和迭代，都是块"),
+    "tpl.invest": ("Investing", "理财"),
+    "tpl.investDesc": ("Assets analysed with their sources, holdings and trades kept with their reasons", "标的分析带出处，持仓和每笔交易都留着理由"),
+    "tpl.drama": ("Short drama", "短剧"),
+    "tpl.dramaDesc": ("A story bible, an episode plan, the scripts, and a continuity check", "设定集、分集大纲、剧本，外加连贯性检查"),
     "openBody": ("vemry reads every Markdown file in this folder and watches it for changes. A .vemry "
                  "folder inside marks it as a vault, so this is not asked again.",
                  "vemry 会读取这个文件夹里的所有 Markdown 文件并监听其中的变化。文件夹里会创建 .vemry "

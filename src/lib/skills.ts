@@ -11,25 +11,30 @@ import type { SkillEntry } from "$lib/api";
  *  Study (a text read until it is understood) and research (a question answered from
  *  sources) are two scenes: a vault for research or for a product leads with the second
  *  and has little use for the first. */
-type Scene = "study" | "research" | "daily" | "product" | "tidy";
+type Scene = "study" | "research" | "daily" | "product" | "tidy" | "invest" | "drama";
 const SKILL_GROUPS: Record<Scene, string[]> = {
   study: ["study", "tutor"],
   research: ["research", "compare", "claims", "hypothesis"],
   tidy: ["tidy-note", "tidy", "tidy-inbox"],
   daily: ["daily-start", "daily-close", "weekly-report", "meeting-actions"],
   product: ["prd", "feedback-triage", "decision-log", "iteration-plan", "brief", "retro"],
+  invest: ["asset-analysis", "portfolio-review", "trade-journal"],
+  drama: ["drama-outline", "drama-script", "drama-check"],
 };
 /** What a vault is for, as `.vemry/config.json`'s `focus` spells it; "" is study, the default. */
-export const VAULT_FOCUSES = ["", "research", "product"] as const;
+export const VAULT_FOCUSES = ["", "research", "product", "invest", "drama"] as const;
 /** Which scenes the welcome leads with, by what the vault is for (`prefs.vaultFocus`), and
- *  which it folds behind one "more" button: nineteen methods at once is a wall, and the
- *  ones a vault is not for should not stand in front of the ones it is. The order within
- *  each list is the order shown. A product starts from what is known about its users and
- *  its alternatives, so product work leads with research as well. */
+ *  which it folds behind one "more" button: twenty-five methods at once is a wall, and
+ *  the ones a vault is not for should not stand in front of the ones it is. The order
+ *  within each list is the order shown. A product starts from what is known about its
+ *  users and its alternatives, and an investment from what is known about the asset, so
+ *  both lead with research as well; a drama is written and then put in order. */
 const SCENE_ORDER: Record<string, { open: Scene[]; folded: Scene[] }> = {
-  "": { open: ["study", "research", "tidy"], folded: ["daily", "product"] },
-  research: { open: ["research", "study", "tidy"], folded: ["daily", "product"] },
-  product: { open: ["product", "research"], folded: ["daily", "tidy", "study"] },
+  "": { open: ["study", "research", "tidy"], folded: ["daily", "product", "invest", "drama"] },
+  research: { open: ["research", "study", "tidy"], folded: ["daily", "product", "invest", "drama"] },
+  product: { open: ["product", "research"], folded: ["daily", "tidy", "study", "invest", "drama"] },
+  invest: { open: ["invest", "research"], folded: ["daily", "tidy", "study", "product", "drama"] },
+  drama: { open: ["drama", "tidy"], folded: ["daily", "research", "study", "product", "invest"] },
 };
 
 /** Which layer a row is, as the UI names it: a built-in, a vault's own skill, or a
@@ -72,7 +77,18 @@ export function skillDesc(s: SkillEntry): string {
 
 /** The welcome's opening line for a vault with this focus: what to hand over first. */
 export function welcomeBodyKey(focus = "") {
-  return focus === "research" ? ("chat.welcomeBodyResearch" as const) : focus === "product" ? ("chat.welcomeBodyProduct" as const) : ("chat.welcomeBody" as const);
+  switch (focus) {
+    case "research":
+      return "chat.welcomeBodyResearch" as const;
+    case "product":
+      return "chat.welcomeBodyProduct" as const;
+    case "invest":
+      return "chat.welcomeBodyInvest" as const;
+    case "drama":
+      return "chat.welcomeBodyDrama" as const;
+    default:
+      return "chat.welcomeBody" as const;
+  }
 }
 
 /** The enabled skills by scene, for a vault with this focus: the built-in groups (skills

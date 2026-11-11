@@ -46,8 +46,8 @@ export interface GraphData {
 
 /** What a new vault starts from: the block types its notes use, a starter note, and
  *  which methods the research panel leads with. Mirrors Rust's `VaultTemplate`. */
-export type VaultTemplate = "blank" | "study" | "research" | "product";
-export const VAULT_TEMPLATES: VaultTemplate[] = ["blank", "study", "research", "product"];
+export type VaultTemplate = "blank" | "study" | "research" | "product" | "invest" | "drama";
+export const VAULT_TEMPLATES: VaultTemplate[] = ["blank", "study", "research", "product", "invest", "drama"];
 
 export interface VaultInfo {
   root: string;

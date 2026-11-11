@@ -1623,14 +1623,16 @@ without a clone, an account or the network, and the copy is an ordinary vault fr
 on.
 
 **A new vault can start from a template.** The dialog that asks a new vault's name also
-asks what it is for — study, research, product work, or nothing — and `vault_create`
+asks what it is for — study, research, product work, investing, a short drama, or
+nothing — and `vault_create`
 (`VaultTemplate` in `commands.rs`) writes three ordinary things for the answer: the block
 types that kind of note uses into `.vemry/types/`, one starter note in the reader's
 language (the catalog's `starter.*`, with each method and view named as the interface
-names it), and, for research and for product work, `focus` in `.vemry/config.json`
-(study is the default and writes none). The focus is the one part the app reads back:
+names it), and, for every one but study, `focus` in `.vemry/config.json` (study is the
+default and writes none). The focus is the one part the app reads back:
 the research panel's welcome opens on that vault's own line and leads with the methods
-of its focus — study, research, or product work with research beside it — folding the
+of its focus — study, research, product work or investing with research beside it, a
+short drama with the tidying methods — folding the
 rest behind "more" (`SCENE_ORDER` and `welcomeBodyKey` in `src/lib/skills.ts`), and
 Settings › Skills & scripts changes it. It says what a vault is for, not what may be
 done in it, so it travels with the vault; a template locks nothing, and every skill

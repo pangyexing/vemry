@@ -361,7 +361,7 @@ pub struct VaultCreated {
 
 /// What a new vault is created for. A template is a starting point and nothing more:
 /// the block types its notes use, one starter note in the reader's language, and —
-/// for research and for product work — which methods the research panel leads with. Every part is an
+/// for every template but study and the blank one — which methods the research panel leads with. Every part is an
 /// ordinary file or config key the user can change afterwards; nothing about the
 /// vault is locked to its template.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -370,6 +370,8 @@ enum VaultTemplate {
     Study,
     Research,
     Product,
+    Invest,
+    Drama,
 }
 
 impl VaultTemplate {
@@ -380,6 +382,8 @@ impl VaultTemplate {
             Some("study") => Self::Study,
             Some("research") => Self::Research,
             Some("product") => Self::Product,
+            Some("invest") => Self::Invest,
+            Some("drama") => Self::Drama,
             _ => Self::Blank,
         }
     }
@@ -391,6 +395,10 @@ impl VaultTemplate {
             Self::Study => &["chapter.md", "card.md"],
             Self::Research => &["question.md", "hypothesis.md"],
             Self::Product => &["requirement.md", "decision.md", "question.md", "hypothesis.md"],
+            // a trade is a decision with its reason, what would prove it wrong a hypothesis
+            Self::Invest => &["decision.md", "hypothesis.md", "question.md"],
+            // a turn of the story nobody has chosen yet is a question
+            Self::Drama => &["question.md"],
         }
     }
 
@@ -401,6 +409,8 @@ impl VaultTemplate {
             Self::Blank | Self::Study => None,
             Self::Research => Some(FOCUS_RESEARCH),
             Self::Product => Some(FOCUS_PRODUCT),
+            Self::Invest => Some(FOCUS_INVEST),
+            Self::Drama => Some(FOCUS_DRAMA),
         }
     }
 
@@ -417,6 +427,20 @@ impl VaultTemplate {
                 "starter.product",
                 &[("prd", &t("skill.prd.title")), ("plan", &t("skill.iteration-plan.title")), ("board", &t("view.kanban"))],
             ),
+            Self::Invest => crate::i18n::tf(
+                lang,
+                "starter.invest",
+                &[
+                    ("asset", &t("skill.asset-analysis.title")),
+                    ("portfolio", &t("skill.portfolio-review.title")),
+                    ("journal", &t("skill.trade-journal.title")),
+                ],
+            ),
+            Self::Drama => crate::i18n::tf(
+                lang,
+                "starter.drama",
+                &[("outline", &t("skill.drama-outline.title")), ("script", &t("skill.drama-script.title")), ("check", &t("skill.drama-check.title"))],
+            ),
         })
     }
 }
@@ -427,6 +451,8 @@ impl VaultTemplate {
 const FOCUS_KEY: &str = "focus";
 const FOCUS_RESEARCH: &str = "research";
 const FOCUS_PRODUCT: &str = "product";
+const FOCUS_INVEST: &str = "invest";
+const FOCUS_DRAMA: &str = "drama";
 
 /// A focus the app knows, or None: an unknown value in a config file (a newer
 /// build's, a typo) reads as the default rather than as an error.
@@ -434,11 +460,13 @@ fn known_focus(value: &str) -> Option<&'static str> {
     match value {
         FOCUS_RESEARCH => Some(FOCUS_RESEARCH),
         FOCUS_PRODUCT => Some(FOCUS_PRODUCT),
+        FOCUS_INVEST => Some(FOCUS_INVEST),
+        FOCUS_DRAMA => Some(FOCUS_DRAMA),
         _ => None,
     }
 }
 
-/// The vault's focus as the settings serve it: "research", "product", or "" for the default.
+/// The vault's focus as the settings serve it: "research", "product", "invest", "drama", or "" for the default.
 fn vault_focus(vault: &Vault) -> String {
     vault_config_get(vault, FOCUS_KEY).as_ref().and_then(|v| v.as_str()).and_then(known_focus).unwrap_or_default().to_string()
 }
@@ -1513,7 +1541,7 @@ pub struct SettingsView {
     pub capture_target: settings::CaptureTarget,
     pub capture_pinned_path: String,
     pub capture_pinned_heading: String,
-    /// Which methods the research panel leads with in the open vault: "research", "product", or
+    /// Which methods the research panel leads with in the open vault: "research", "product", "invest", "drama", or
     /// "" for study (`focus` in its `.vemry/config.json`, like the pin).
     pub vault_focus: String,
     /// The vault a capture from a phone lands in (None = the open vault; settings.rs).
@@ -3017,7 +3045,7 @@ mod tests {
         assert_eq!(T::parse(Some("nonsense")), T::Blank);
         assert_eq!(T::parse(Some("product")), T::Product);
         assert!(T::Blank.starter(crate::i18n::Lang::En).is_none());
-        for template in [T::Study, T::Research, T::Product] {
+        for template in [T::Study, T::Research, T::Product, T::Invest, T::Drama] {
             // every file the template names is one the app carries
             let files = crate::type_templates::starter_types(template.types());
             assert_eq!(files.len(), template.types().len(), "{template:?}");
@@ -3033,7 +3061,7 @@ mod tests {
         // the focus a template writes is one the settings read back; study is the default and writes none
         assert_eq!(T::Blank.focus(), None);
         assert_eq!(T::Study.focus(), None);
-        for template in [T::Research, T::Product] {
+        for template in [T::Research, T::Product, T::Invest, T::Drama] {
             let focus = template.focus().unwrap();
             assert_eq!(super::known_focus(focus), Some(focus), "{template:?}");
         }

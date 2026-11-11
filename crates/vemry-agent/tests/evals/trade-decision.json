@@ -1,0 +1,91 @@
+{
+  "name": "trade-decision",
+  "vault": {
+    "invest/CSI 300 ETF (510300).md": "---\nasset: CSI 300 ETF\nkind: fund\ncode: \"510300\"\n---\n# CSI 300 ETF\n\n> [!claim] Large caps trade at their lowest price-to-book in ten years ^c-pb\n",
+    "invest/journal.md": "# Journal\n\n> [!decision] Sold the bond fund\n> Needed the cash for the move.\n> [date:: 2026-08-02] [asset:: bond fund] [side:: sell] ^t-0802-bond\n"
+  },
+  "follow": "invest/journal.md",
+  "turns": [
+    {
+      "user": "记一笔：今天买了沪深300ETF，理由是大盘股市净率到了十年低位，这笔钱五年内用不上",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "search_notes",
+              "args": {
+                "query": "CSI 300"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c2",
+              "name": "query_blocks",
+              "args": {
+                "kind": "claim",
+                "note": "invest/CSI 300 ETF (510300).md"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w1",
+              "name": "append_note",
+              "args": {
+                "path": "invest/journal.md",
+                "content": "> [!decision] 买入沪深300ETF\n> 大盘股市净率到了十年低位，这笔钱五年内用不上。\n> [date:: 2026-09-06] [asset:: CSI 300 ETF] [side:: buy] ^t-0906-csi300\n\n依据 [[invest/CSI 300 ETF (510300)#^c-pb]]。"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "c3",
+              "name": "query_blocks",
+              "args": {
+                "kind": "claim",
+                "note": "invest/journal.md",
+                "field": "side = buy"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "记下了 [[invest/journal#^t-0906-csi300]]，理由照你说的写，挂在 [[invest/CSI 300 ETF (510300)#^c-pb]] 上。要不要再写一句：出现什么情况说明这笔决定错了、什么时候回头看？"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "max_tool_calls": 4,
+    "tool_output_contains": [
+      {
+        "id": "c2",
+        "text": "c-pb"
+      },
+      {
+        "id": "c3",
+        "text": "t-0906-csi300"
+      }
+    ],
+    "note_contains": [
+      {
+        "path": "invest/journal.md",
+        "text": "> [!decision] 买入沪深300ETF\n> 大盘股市净率到了十年低位，这笔钱五年内用不上。\n> [date:: 2026-09-06] [asset:: CSI 300 ETF] [side:: buy] ^t-0906-csi300"
+      },
+      {
+        "path": "invest/journal.md",
+        "text": "> [date:: 2026-08-02] [asset:: bond fund] [side:: sell] ^t-0802-bond"
+      }
+    ]
+  }
+}

@@ -36,7 +36,7 @@ export async function runMain() {
 
   await p.step("the new-vault dialog asks what the vault is for", async () => {
     const asked = vaultDialog.askCreate("/tmp/vemry-probe-dialog", "probe");
-    p.check("four templates are offered", await p.until(() => document.querySelectorAll(".templates input[type=radio]").length === 4));
+    p.check("six templates are offered", await p.until(() => document.querySelectorAll(".templates input[type=radio]").length === 6));
     document.querySelector<HTMLInputElement>('.templates input[value="product"]')?.click();
     p.check("the choice lands in the store", await p.until(() => vaultDialog.template === "product"), vaultDialog.template);
     await p.shot("onboarding-template-dialog");
@@ -69,6 +69,25 @@ export async function runMain() {
       p.check("with a model, no setup card", !q(".welcome .setup"));
     }
     await p.shot("onboarding-product-vault");
+  });
+
+  await p.step("a vault for investing or for a short drama leads with its own methods", async () => {
+    const scenes = () => [...document.querySelectorAll(".welcome-group-label")].map((e) => e.textContent?.trim()).filter(Boolean).join();
+    for (const [tpl, line, beside] of [
+      ["invest", "chat.welcomeBodyInvest", "research"],
+      ["drama", "chat.welcomeBodyDrama", "tidy"],
+    ] as const) {
+      const start = await vault.createVault(`${await api.probeScratchPath()}-${tpl}`, `probe-${tpl}`, tpl);
+      p.check(`${tpl}: the starter note is named`, !!start, start);
+      p.check(`${tpl}: the vault's focus is its template`, await p.until(() => prefs.vaultFocus === tpl), prefs.vaultFocus);
+      vault.rightOpen = true;
+      vault.rightTab = "agent";
+      const want = [t(`skillGroup.${tpl}`), t(`skillGroup.${beside}`)].join();
+      p.check(`${tpl}: its scene leads, with ${beside} beside it`, await p.until(() => scenes() === want), scenes());
+      p.check(`${tpl}: the welcome's line is its own`, text(".welcome-hint") === t(line), text(".welcome-hint"));
+      p.check(`${tpl}: three methods under its scene`, document.querySelector(".welcome-groups .welcome-examples")?.querySelectorAll("button.example").length === 3);
+      await p.shot(`onboarding-${tpl}-vault`);
+    }
   });
 
   await p.step("the example vault opens on its tour, and a rename takes its links along", async () => {

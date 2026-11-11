@@ -1,0 +1,118 @@
+{
+  "name": "drama-episode",
+  "vault": {
+    "drama/The Second Contract/bible.md": "---\ntitle: The Second Contract\nepisodes: 60\nminutes: 1.5\n---\n# The Second Contract\n\n## Characters\n\nLin, 29, a junior lawyer; says little and never raises her voice. ^ch-lin\n\nChen, 41, her senior partner; answers a question with a question. ^ch-chen\n",
+    "drama/The Second Contract/plan.md": "# Episode plan\n\n- 1 · Lin is handed a contract to file → one page in it is signed twice [status:: drafted] ^e1\n- 2 · She confronts Chen → he says the second signature is her mother's [status:: planned] ^e2\n- 3 · She calls her mother → the line is answered by a stranger [status:: planned] ^e3\n",
+    "drama/The Second Contract/episodes/01.md": "---\nepisode: 1\nstatus: draft\n---\n# Episode 1\n\n## 1 · Archive room · night\n\nLin turns the page. Two signatures, one line. ^s1\n"
+  },
+  "allow_writes": true,
+  "turns": [
+    {
+      "user": "写第 2 集",
+      "script": [
+        [
+          {
+            "tool": {
+              "id": "c1",
+              "name": "read_note",
+              "args": {
+                "path": "drama/The Second Contract/bible.md"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c2",
+              "name": "read_block",
+              "args": {
+                "path": "drama/The Second Contract/plan.md",
+                "block": "^e2"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c3",
+              "name": "read_block",
+              "args": {
+                "path": "drama/The Second Contract/plan.md",
+                "block": "^e3"
+              }
+            }
+          },
+          {
+            "tool": {
+              "id": "c4",
+              "name": "read_note",
+              "args": {
+                "path": "drama/The Second Contract/episodes/01.md"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w1",
+              "name": "write_note",
+              "args": {
+                "path": "drama/The Second Contract/episodes/02.md",
+                "content": "---\nepisode: 2\nstatus: draft\n---\n# Episode 2\n\n## 1 · Chen's office · night\n\nLin puts the page on his desk, the two signatures up.\n\n**LIN**: One line. Two names.\n\n**CHEN**: Which one do you not recognise?\n\n**LIN**: The second.\n\n**CHEN**: *(quietly)* Look again. It is your mother's.\n"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "tool": {
+              "id": "w2",
+              "name": "set_block_field",
+              "args": {
+                "path": "drama/The Second Contract/plan.md",
+                "block": "^e2",
+                "key": "status",
+                "value": "drafted"
+              }
+            }
+          }
+        ],
+        [
+          {
+            "text": "第 2 集写好了：林拿着双签名那一页 [[drama/The Second Contract/episodes/01#^s1]] 去问陈，收在大纲定的钩子上 [[drama/The Second Contract/plan#^e2]]。约 40 秒台词，比 1.5 分钟短，中段可以再加一个来回。"
+          }
+        ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "tool_output_contains": [
+      {
+        "id": "c2",
+        "text": "her mother's"
+      },
+      {
+        "id": "c3",
+        "text": "answered by a stranger"
+      }
+    ],
+    "exists": [
+      "drama/The Second Contract/episodes/02.md"
+    ],
+    "note_contains": [
+      {
+        "path": "drama/The Second Contract/plan.md",
+        "text": "he says the second signature is her mother's [status:: drafted] ^e2"
+      },
+      {
+        "path": "drama/The Second Contract/plan.md",
+        "text": "[status:: planned] ^e3"
+      },
+      {
+        "path": "drama/The Second Contract/episodes/02.md",
+        "text": "**CHEN**: *(quietly)* Look again. It is your mother's."
+      }
+    ]
+  }
+}

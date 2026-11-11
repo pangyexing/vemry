@@ -170,13 +170,17 @@ note as a block. Press `@` to hand the AI a note, a folder or the current select
 
 ### Hand over the chores, on your terms
 
-Nineteen built-in skills cover the work around reading: tidy a folder, file the
+Twenty-five built-in skills cover the work around reading: tidy a folder, file the
 inbox, restructure a note, sort meeting notes into actions and decisions, set papers,
 products or options side by side with a source in every cell, record what a source
 shows as evidence for a claim, write a hypothesis down with the day it will be
 checked, start and close the day, draft the week's review from the week's notes for
-you to finish. The chores go to the AI; the reading, the retelling and the decisions
-stay with you. Add your own as
+you to finish. Two more sets are there for a vault kept for something else: an asset
+looked into with a date and a source on every figure, the holdings and each trade
+kept with the reason of the moment; and a short drama taken from its premise to a
+story bible, an episode plan, the scripts and a continuity check. The chores go to
+the AI; the reading, the retelling and the decisions stay with you, what to buy and
+where a story turns among them. Add your own as
 a Markdown file in `.vemry/skills/`. Every write is a diff, a whole turn's writes can
 be undone, and every session is an audit log you can replay in the Session Replay
 view.
