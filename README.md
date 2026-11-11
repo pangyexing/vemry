@@ -45,7 +45,9 @@ on your machine.
 | **build a product**: specs, decisions, work handed to a coding agent | Requirements, decisions and open questions as blocks you can query, the feedback each decision rests on, and a brief a coding agent can take as it stands | *Write a PRD*, *Plan the iteration*, *Implementation brief*, the Board |
 
 All three happen in the same folder of Markdown. The example vault has a thread of
-each, and a new vault can start from any one of them.
+each, and a new vault can start from any one of them, or from one of two more
+templates: investing, and writing a short drama
+(see [Hand over the chores](#hand-over-the-chores-on-your-terms)).
 
 ## What vemry is
 
