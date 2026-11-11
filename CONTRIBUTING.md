@@ -139,14 +139,19 @@ configured, each in a scratch vault seeded for the case: an asset analysed from 
 factsheet, the holdings reviewed and the allocation block the model wrote then run in the
 editor, a trade recorded, a short drama outlined (the open choices asked first), an
 episode written and a seeded contradiction found, claims, a comparison, a hypothesis,
-a meeting's actions and decisions, an iteration with its two cards, the morning start in
-the example vault. The gates are answered as a user who agrees would answer them, and
-each case checks what reached the vault. The offline evals show that the tool calls a
-skill prescribes work; this shows whether a model given the skill makes them. It spends
+a meeting's actions and decisions, an iteration with its two cards, a PRD from scattered
+input, the decisions with nothing behind them and one superseded, release notes alone,
+the morning start in the example vault, the week's review, and three plain messages with
+no skill (a section that is the user's to write, a task they say is done, a summary they
+ask for). The gates are answered as a user who agrees would answer them, and each case
+checks what reached the vault. The offline evals show that the tool calls a skill
+prescribes work; this shows whether a model given the skill makes them. It spends
 tokens. `skills-invest`, `skills-drama`, `skills-research`, `skills-product`,
-`skills-daily` name the groups to run instead of all five, and `skills-web` adds the one
-that searches the web. A profile of its own needs the provider and its key copied into
-its `settings.json` first; with only those in it, no vault of yours is opened.
+`skills-daily` and `skills-chat` name the groups to run instead of all six;
+`skills-web` (an asset analysed from a search) and `skills-webresearch` (a topic
+researched) are the two that search the web and run only when named. A profile of its
+own needs the provider and its key copied into its `settings.json` first; with only
+those in it, no vault of yours is opened.
 
 ```bash
 VEMRY_PROBE=skills,exit VEMRY_PROBE_SHOTS=/tmp/vemry-skills pnpm tauri dev --config '{"identifier":"app.vemry.devprobe"}'

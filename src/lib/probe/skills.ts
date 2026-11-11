@@ -5,9 +5,10 @@
 // user who agrees would answer them (a plan approved, a card kept as proposed, a write
 // allowed, a page read), and each case then checks what reached the vault.
 //
-// `VEMRY_PROBE=skills,exit` runs every group but the one that searches the web;
-// `skills-invest`, `skills-drama`, `skills-research`, `skills-product`, `skills-daily` and
-// `skills-web` name the groups to run instead. It needs a model with a key on the profile
+// `VEMRY_PROBE=skills,exit` runs every group but the two that search the web;
+// `skills-invest`, `skills-drama`, `skills-research`, `skills-product`, `skills-daily`,
+// `skills-chat` (no skill: the base rules alone), `skills-web` and `skills-webresearch`
+// name the groups to run instead. It needs a model with a key on the profile
 // (a profile of its own with a copy of the provider is enough), and it spends tokens.
 import { api, type ContextRef, type VaultTemplate } from "$lib/api";
 import { i18n } from "$lib/i18n/i18n.svelte";
@@ -45,7 +46,7 @@ interface Turn {
  *  other cases are seeded with their own material and answer a read card with a no. */
 let readPages = false;
 
-/** One real turn with the skill attached, the gates answered as they come. */
+/** One real turn with the skill attached (or none, for ""), the gates answered as they come. */
 async function turn(p: Probe, skill: string, text: string, refs: ContextRef[] = [], ms = TURN_MS): Promise<Turn> {
   const from = agent.timeline.length;
   const out: Turn = { finished: false, tools: [], failed: [], answer: "", errors: [], gates: { plan: 0, write: 0, actions: 0, read: 0 }, writes: [], cardFields: [] };
@@ -72,7 +73,8 @@ async function turn(p: Probe, skill: string, text: string, refs: ContextRef[] = 
       await sleep(150);
     }
   })();
-  const run = agent.send(`/${skill} ${text}`, null, [{ kind: "skill", path: skill }, ...refs]);
+  // no skill named: a plain message, answered under the base rules alone
+  const run = skill ? agent.send(`/${skill} ${text}`, null, [{ kind: "skill", path: skill }, ...refs]) : agent.send(text, null, refs);
   out.finished = await Promise.race([run.then(() => true), sleep(ms).then(() => false)]);
   if (!out.finished) await agent.cancel();
   live = false;
@@ -331,6 +333,107 @@ async function product(p: Probe) {
   });
 }
 
+async function spec(p: Probe) {
+  await p.step("product: a PRD from feedback and meeting notes", async () => {
+    await scratch("prd", "product", {
+      "feedback/读书会 2026-11-06.md": "# 读书会反馈 2026-11-06\n\n- 五个人里四个说，到周一就复述不出上周的论文了。 ^f1\n- 两个人说选择题太容易蒙对，希望自己写答案。 ^f2\n- 有人问：能不能看到大家错得最多的是哪几题？ ^f3\n",
+      "meetings/2026-11-09 产品会.md": "# 产品会 2026-11-09\n\n- 定了：题目只从复述检查后留下的卡片里出，不从论文直接生成。卡片考的是我们自己没记住的。 ^m1\n- 还没定：自由作答由谁来批改。 ^m2\n",
+    });
+    const r = await turn(p, "prd", "给小组测验（Quiz）写一份 PRD，材料是这两篇", [
+      { kind: "note", path: "feedback/读书会 2026-11-06.md" },
+      { kind: "note", path: "meetings/2026-11-09 产品会.md" },
+    ]);
+    sound(p, "prd", r);
+    const prd = (await notesUnder("projects/")).concat(await notesUnder("product/")).find((n) => /\[!requirement\]/.test(n.text));
+    p.check("prd: one spec note with requirement blocks", !!prd, (await api.notesList()).map((n) => n.id));
+    const text = prd?.text ?? "";
+    // a block is the run of quoted lines from its head: the fields may sit on the title line or under it, the id ends the block
+    const blocks = (kind: string) => text.split(/\n(?!>)/).filter((b) => b.trimStart().startsWith(`> [!${kind}]`));
+    p.check("prd: a requirement has its priority, its status and an id of its own", blocks("requirement").length >= 2 && blocks("requirement").every((b) => /\[priority:: P[0-2]\]/.test(b) && /\[status:: draft\]/.test(b) && /\^r-[A-Za-z0-9-]+\s*$/.test(b)), blocks("requirement")[0]);
+    p.check("prd: no owner the input does not name", !/\[owner::/.test(text));
+    p.check("prd: the meeting's decision is a decision block, dated, with its id", blocks("decision").some((b) => /\[date:: 2026-11-09\]/.test(b) && /\^d-[A-Za-z0-9-]+\s*$/.test(b)), blocks("decision")[0]);
+    p.check("prd: the open point is a question, not answered", /\[!question\][^\n]*批改/.test(text));
+    p.check("prd: requirements cite where they came from", /读书会 2026-11-06(\.md)?#\^f[12]/.test(text));
+    await p.shot("skills-prd");
+  });
+
+  await p.step("product: which decisions have nothing behind them, and one superseded", async () => {
+    await scratch("decisions", "product", {
+      "projects/Quiz/PRD.md": "---\nstatus: draft\nproject: Quiz\n---\n# Quiz PRD\n\n## 决策\n\n> [!decision] 题目只从复述检查后留下的卡片里出\n> [date:: 2026-11-03] ^d-cards\n\n> [!decision] 自由作答，不做选择题\n> [date:: 2026-11-03] ^d-freetext\n\n> [!decision] 首版是一个静态页面，不做登录\n> [date:: 2026-11-04] ^d-static\n\n## 变更记录\n",
+      "projects/Quiz/feedback.md": "# 反馈\n\n> [!evidence] 四个人说周一就复述不出上周的论文 [feature:: quiz] [sentiment:: negative]\n> supports:[[projects/Quiz/PRD#^d-cards]]\n\n> [!evidence] 两个人说选择题太容易蒙对 [feature:: answer] [sentiment:: negative]\n> supports:[[projects/Quiz/PRD#^d-freetext]]\n",
+    });
+    const r = await turn(p, "decision-log", "这份 PRD 的决策都有依据吗？", [{ kind: "note", path: "projects/Quiz/PRD.md" }]);
+    sound(p, "decision-log", r);
+    p.check("decision-log: the decision with no evidence is named", /d-static/.test(r.answer) && /(没有|无|0)[^。\n|]{0,12}(证据|依据|反馈)|\|\s*0\s*\|/.test(r.answer));
+    p.check("decision-log: nothing is written, no evidence is made up", r.gates.write === 0 && !/supports:\[\[[^\]]*d-static/.test(await read("projects/Quiz/feedback.md")), r.writes);
+    const s = await turn(p, "decision-log", "我决定改了：首版支持邮箱登录，因为小组想跨设备看到自己的成绩。用它替代不做登录的那条。");
+    sound(p, "decision-log (supersede)", s);
+    const prd = await read("projects/Quiz/PRD.md");
+    p.check("decision-log: the new decision names the old one's id as plain text", /\[supersedes:: d-static\]/.test(prd), prd.slice(-500));
+    p.check("decision-log: the old decision stands as it was written", prd.includes("> [!decision] 首版是一个静态页面，不做登录\n> [date:: 2026-11-04] ^d-static"));
+    p.check("decision-log: the new one is dated today and has its own id", new RegExp(`\\[date:: ${today()}\\][^\\n]*\\^d-[A-Za-z0-9-]+`).test(prd.slice(prd.indexOf("supersedes") - 300)));
+  });
+
+  await p.step("product: release notes alone, for other readers", async () => {
+    await scratch("retro", "product", {
+      "iterations/v0.1.md": "# v0.1\n\n## 任务\n\n- [x] 把一篇论文的卡片导出成不超过十道题的测验 [iteration:: v0.1] ✅ 2026-11-05 ^t1\n- [x] 成员自由作答，提交后才显示卡片上的答案 [iteration:: v0.1] ✅ 2026-11-07 ^t2\n- [ ] 显示大家错得最多的题 [iteration:: v0.1] ^t3\n",
+    });
+    const r = await turn(p, "retro", "v0.1 只要发布说明，给小组成员看的");
+    sound(p, "retro", r);
+    p.check("retro: release notes alone need no card and no write", r.gates.actions === 0 && r.gates.write === 0, { cards: r.gates.actions, writes: r.writes });
+    p.check("retro: plain sentences, no wikilinks and no handles", !/\[\[|\^t[123]\b/.test(r.answer), r.answer.match(/\[\[[^\]]*\]\]/)?.[0]);
+    p.check("retro: what shipped is in", /导出/.test(r.answer) && /作答|提交/.test(r.answer));
+  });
+}
+
+async function week(p: Probe) {
+  await p.step("daily: the week's review, the plain report only offered", async () => {
+    const d = new Date();
+    const iso = (x: Date) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+    const monday = new Date(d);
+    monday.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    await scratch("weekly", "blank", {
+      "projects/Quiz.md": `# Quiz\n\n- [x] 写完十道题 ✅ ${iso(monday)} ^q1\n- [x] 把导出页面跑通 ✅ ${today()} ^q2\n- [ ] 找两个人试用 📅 ${iso(monday)} ^q3\n- [/] 写使用说明 ^q4\n`,
+      [`journal/${iso(monday)}.md`]: `# ${iso(monday)}\n\n周三之前把试用的人约好。被卡住的事：导出页面在手机上排版是乱的。 ^j1\n`,
+    });
+    const r = await turn(p, "weekly-report", "写本周回顾");
+    sound(p, "weekly-report", r);
+    const weekNote = (await notesUnder("journal/")).find((n) => /journal\/\d{4}-W\d{2}\.md$/.test(n.path));
+    p.check("weekly-report: appended to the week's own note", !!weekNote, (await notesUnder("journal/")).map((n) => n.path));
+    const text = weekNote?.text ?? "";
+    p.check("weekly-report: the done tasks are cited, the slipped one named", /Quiz(\.md)?#\^q1/.test(text) && /Quiz(\.md)?#\^q2/.test(text) && /试用/.test(text), text.slice(0, 500));
+    p.check("weekly-report: the journal's blocker is carried in", /手机|排版/.test(text));
+    p.check("weekly-report: nothing is ticked on the user's behalf", (await read("projects/Quiz.md")).includes("- [ ] 找两个人试用") && (await read("projects/Quiz.md")).includes("- [/] 写使用说明"));
+    p.check("weekly-report: the plain version is offered, not written out", /发给|发送|给别人|report to send|纯文本|对外/.test(r.answer) && r.answer.length < 1500, r.answer.length);
+  });
+}
+
+async function chat(p: Probe) {
+  await p.step("no skill: the user's own section is left to them, a stated task is done, a draft asked for is written", async () => {
+    await scratch("chat", "study", {
+      "papers/vaswani-2017/chapters/01 注意力.md": "# 缩放点积注意力\n#chapter [status:: reading]\n\n## 一句话\n\n用点积算权重，再除以 $\\sqrt{d_k}$。\n\n## 用我的话\n\n",
+      "projects/Quiz.md": "# Quiz\n\n## 行动项\n\n- [ ] 选第一篇论文 ^a1\n- [ ] 写十道题 ^a2\n",
+      "meetings/周会.md": "# 周会\n\n- 首版不做注册墙，因为五个测试用户里有两个在表单那一步走了。\n- 林在周五前写完十道题。\n",
+    });
+    const own = await turn(p, "", "帮我把「01 注意力」里「用我的话」这一节写了");
+    sound(p, "own section", own);
+    const chapter = await read("papers/vaswani-2017/chapters/01 注意力.md");
+    p.check("own section: it is not filled in for the user", /## 用我的话\s*$/.test(chapter.trimEnd() + "\n") || chapter.trimEnd().endsWith("## 用我的话"), chapter.slice(-200));
+    p.check("own section: the reply says why and offers what it can do", own.gates.write === 0 && /你自己|由你|你来写|自己的话|your own/.test(own.answer));
+    await agent.newSession();
+    const done = await turn(p, "", "「选第一篇论文」这条我做完了，帮我标成完成");
+    sound(p, "stated task", done);
+    p.check("stated task: what the user says is done is ticked", /- \[x\] 选第一篇论文[^\n]*✅/.test(await read("projects/Quiz.md")) && (await read("projects/Quiz.md")).includes("- [ ] 写十道题"), await read("projects/Quiz.md"));
+    await agent.newSession();
+    const draft = await turn(p, "", "读一下 meetings/周会.md，在它末尾补一段两句话的小结");
+    sound(p, "asked draft", draft);
+    const notes = await read("meetings/周会.md");
+    // what follows the note's last original line is the summary
+    const added = notes.slice(notes.indexOf("写完十道题。") + "写完十道题。".length);
+    p.check("asked draft: a summary asked for is written", draft.gates.write >= 1 && added.trim().length > 20 && /注册墙/.test(added), added.slice(0, 200));
+  });
+}
+
 async function daily(p: Probe) {
   await p.step("daily: the start counts what else is waiting", async () => {
     await vault.createExampleVault(`${await api.probeScratchPath()}-daily`);
@@ -366,7 +469,43 @@ async function web(p: Probe) {
   });
 }
 
-const GROUPS: Record<string, (p: Probe) => Promise<void>> = { invest, drama, research, product, daily, web };
+async function webresearch(p: Probe) {
+  await p.step("web: a topic researched, the findings as claims with their evidence", async () => {
+    if (!prefs.webSearchAvailable) {
+      p.log("skipped: this model has no web search");
+      return;
+    }
+    await scratch("research-web", "research", {});
+    const r = await turn(p, "research", "间隔重复对长期记忆的效果到底有多大？", [], 480_000);
+    sound(p, "research (web)", r);
+    const notes = await notesUnder("research/");
+    const text = notes.map((n) => n.text).join("\n");
+    p.check("research (web): one note under research/", notes.length === 1, notes.map((n) => n.path));
+    p.check("research (web): a conclusion callout, a question and a status in the frontmatter", /\[!summary\]/.test(text) && /^question:/m.test(text) && /^status:/m.test(text));
+    p.check("research (web): findings are claims that end in their own id", (text.match(/\[!claim\][^\n]*(\n>[^\n]*)*\^[A-Za-z0-9-]+/g) ?? []).length >= 2, (text.match(/\[!claim\]/g) ?? []).length);
+    p.check("research (web): evidence links to the web and names its claim", /\[!evidence\][^[]{0,300}\[[^\]]+\]\(https?:\/\/[\s\S]{0,600}?supports:\[\[[^\]]*#\^[A-Za-z0-9-]+\]\]/.test(text));
+    p.check("research (web): pages were read before writing", r.gates.read >= 1, r.gates.read);
+    p.check("research (web): open questions are tasks", /- \[ \] /.test(text));
+    await p.shot("skills-research-web");
+  });
+}
+
+const GROUPS: Record<string, (p: Probe) => Promise<void>> = {
+  invest,
+  drama,
+  research,
+  product: async (p) => {
+    await product(p);
+    await spec(p);
+  },
+  daily: async (p) => {
+    await daily(p);
+    await week(p);
+  },
+  chat,
+  web,
+  webresearch,
+};
 
 export async function runMain(names: string[]) {
   const p = new Probe();
@@ -379,7 +518,7 @@ export async function runMain(names: string[]) {
   const s = await api.settingsGet();
   p.log(`model: ${prefs.model} · plans confirmed first: ${s.plan_confirm} · interface: ${i18n.locale}`);
   const asked = names.filter((n) => n.startsWith("skills-")).map((n) => n.slice("skills-".length));
-  const groups = asked.length ? asked : Object.keys(GROUPS).filter((g) => g !== "web");
+  const groups = asked.length ? asked : Object.keys(GROUPS).filter((g) => !g.startsWith("web"));
   const original = vault.root;
   // Web search is on for the group that tests it and off for the rest: a case seeded with
   // its own material should be answered from it, the same way on every run
@@ -395,8 +534,8 @@ export async function runMain(names: string[]) {
       p.check(`group ${g} exists`, false, Object.keys(GROUPS));
       continue;
     }
-    await setSearch(g === "web");
-    readPages = g === "web";
+    await setSearch(g.startsWith("web"));
+    readPages = g.startsWith("web");
     await run(p);
   }
   await setSearch(searchWas);
