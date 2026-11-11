@@ -35,7 +35,8 @@ reads it — adds:
 - query_blocks with kind: claim and with kind: evidence — the claims no
   evidence's supports: names (a research week has those; decisions count too).
 - This week's journal notes (journal/<date>.md) — promises made and blockers
-  named in prose.
+  named in prose. Read the ones list_notes on journal/ shows; a day with no
+  note is skipped.
 
 ## Do
 

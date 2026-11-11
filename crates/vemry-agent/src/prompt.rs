@@ -124,7 +124,9 @@ pub fn build_system_prompt(vault: &Vault, plan_tool: bool, interface_lang: &str)
     prompt.push_str(BASE_RULES_TAIL);
     prompt.push_str(&format!(
         "\n- The interface is set to {interface_lang}. Answer in the language the user writes in; when a \
-message carries no prose of its own (a URL, a pasted text, a bare command), use the interface language."
+message carries no prose of its own (a URL, a pasted text, a bare command), use the interface language. \
+That language holds for the whole turn: the lines written before and between tool calls are in it too, \
+whatever language a skill or a tool result is written in."
     ));
 
     if !vault.is_private_rel("VEMRY.md", false) {
@@ -360,7 +362,7 @@ pub(crate) const VIEW_INTRO: &str = "The following is what one of the user's pro
 /// The intro line of a skill envelope (the method the user chose with `/`):
 /// unlike every other envelope this one is instructions, not material — the
 /// skill is the user's own file or ships with vemry, trusted like VEMRY.md.
-pub(crate) const SKILL_INTRO: &str = "The following is the method (skill) the user chose for this request. Follow it: the steps under its Plan section are this turn's plan (hand them to the plan tool the plan rule above names — propose_plan when plans are confirmed first, update_plan otherwise — in the user's language; a Plan section that says none means no plan card), its Landing and Shape sections say where and how the result lands (a path it names is a default: where VEMRY.md gives that kind of note a home, or the vault already holds the note, it lands there), and its Never rules hold throughout. It stays in effect until the task is done; do not read it again with read_skill.";
+pub(crate) const SKILL_INTRO: &str = "The following is the method (skill) the user chose for this request. Follow it: the steps under its Plan section are this turn's plan (hand them to the plan tool the plan rule above names — propose_plan when plans are confirmed first, update_plan otherwise — in the user's language; a Plan section that says none means no plan card), its Landing and Shape sections say where and how the result lands (a path it names is a default: where VEMRY.md gives that kind of note a home, or the vault already holds the note, it lands there), and its Never rules hold throughout. It stays in effect until the task is done; do not read it again with read_skill. The skill is written in English and the user is not: every line you write while following it, the first one before any tool call included, is in the user's language.";
 
 /// The intro line of a note envelope: assembly and scrub_private_refs's
 /// rebuild (a note that gained a private block) share one copy.

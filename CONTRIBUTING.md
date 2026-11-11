@@ -134,6 +134,24 @@ VEMRY_PROBE=readme,exit VEMRY_PROBE_SHOTS=/tmp/vemry-readme pnpm tauri dev --con
 for f in hero kanban graph permission-diff; do sips -z 820 1280 /tmp/vemry-readme/$f.png --out docs/assets/$f.png; done
 ```
 
+`skills` runs real turns through the built-in skills against the model the profile has
+configured, each in a scratch vault seeded for the case: an asset analysed from a clipped
+factsheet, the holdings reviewed and the allocation block the model wrote then run in the
+editor, a trade recorded, a short drama outlined (the open choices asked first), an
+episode written and a seeded contradiction found, claims, a comparison, a hypothesis,
+a meeting's actions and decisions, an iteration with its two cards, the morning start in
+the example vault. The gates are answered as a user who agrees would answer them, and
+each case checks what reached the vault. The offline evals show that the tool calls a
+skill prescribes work; this shows whether a model given the skill makes them. It spends
+tokens. `skills-invest`, `skills-drama`, `skills-research`, `skills-product`,
+`skills-daily` name the groups to run instead of all five, and `skills-web` adds the one
+that searches the web. A profile of its own needs the provider and its key copied into
+its `settings.json` first; with only those in it, no vault of yours is opened.
+
+```bash
+VEMRY_PROBE=skills,exit VEMRY_PROBE_SHOTS=/tmp/vemry-skills pnpm tauri dev --config '{"identifier":"app.vemry.devprobe"}'
+```
+
 A debug build shares the app-config directory with an installed vemry, so back up its
 `settings.json` first if you go back and forth between the two — and its `account.json`
 before pointing `VEMRY_API_BASE` anywhere: a server that does not know the device token

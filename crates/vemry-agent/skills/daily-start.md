@@ -24,8 +24,9 @@ written as YYYY-MM-DD; today is the date in the turn context.
   <today> for the overdue and due-today ones; task_state: doing for what is in
   progress. If the user attached a view (@ the Agenda), that is the table — do
   not query it again.
-- Yesterday's journal note (journal/<yesterday>.md) when it exists: anything it
-  said would be done today.
+- Yesterday's journal note (journal/<yesterday>.md): anything it said would be
+  done today. Read it only when list_notes on journal/ shows it — a day with no
+  note is not an error to run into, and not something to mention.
 - What else is waiting — the things the Today view counts, a count each:
   - cards due: aggregate_blocks with tag: card, field: "due < <tomorrow>" and
     group_by: note;

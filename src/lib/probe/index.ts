@@ -84,6 +84,10 @@ export async function startProbe(where: "main" | "agent") {
     const m = await import("./onboarding");
     await m.runMain();
   }
+  if (names.some((n) => n === "skills" || n.startsWith("skills-")) && where === "main") {
+    const m = await import("./skills");
+    await m.runMain(names);
+  }
   if (names.includes("feedback") && where === "main") {
     const m = await import("./feedback");
     await m.runMain(names.includes("feedback-send") ? "yes" : names.includes("feedback-offline") ? "offline" : "no");

@@ -27,9 +27,12 @@ material out, it does not pick.
 - The items: the notes, clips or folder the user attached; otherwise
   search_notes for each name. A paper under study is its `papers/<slug>/` folder
   (the source note's paragraph ids are what a cell cites); a product or an option
-  is its clip or the note that describes it. An item the vault does not hold:
-  clips_lookup, then open_for_reading its page. An item with no source in reach
-  goes into the table as a row of gaps, not from memory — say so.
+  is its clip or the note that describes it. What the vault holds is compared
+  first, and its blocks are what the cells cite. An item the vault does not
+  hold, or an axis its notes leave empty: clips_lookup, then open_for_reading
+  the item's own page, asked for once — when the user declines, the cell stays
+  a gap. An item with no source in reach goes into the table as a row of gaps,
+  not from memory — say so.
 - The axes: the user's when given. Otherwise the row for what is compared, named
   in the reply's first line so the user can change them:
 
@@ -54,7 +57,9 @@ material out, it does not pick.
 - Read item by item — one item's cells written down before the next is read. Do
   not carry whole sources from item to item.
 - After the table, the differences that matter for the user's question: two to
-  four, each naming the cells it rests on. Then the gaps worth closing.
+  four, each naming the cells it rests on. Then the gaps worth closing. When
+  some cells come from the user's notes and others from a page read just now,
+  the reply says which.
 - No winner. No ranking, no "best", no recommendation. When the user asks which
   to take, name the criterion they gave and the cells that bear on it, and leave
   the pick with them.
