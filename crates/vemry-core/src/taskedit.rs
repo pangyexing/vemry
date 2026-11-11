@@ -242,6 +242,66 @@ pub fn set_field_value(line: &str, key: &str, value: Option<&str>) -> Option<Str
     })
 }
 
+/// Does this line hold the key, as a field the index reads or as the empty
+/// placeholder a block type leaves behind (`[key:: ]`)?
+fn line_holds_key(line: &str, key: &str) -> bool {
+    let lower = key.to_lowercase();
+    scan_fields(line, 0).iter().any(|f| f.key.to_lowercase() == lower)
+        || [('[', ']'), ('(', ')')].iter().any(|(open, close)| {
+            let needle = format!("{open}{key}::");
+            line.find(&needle).is_some_and(|at| {
+                let after = at + needle.len();
+                line[after..].find(*close).is_some_and(|end| line[after..after + end].trim().is_empty())
+            })
+        })
+}
+
+/// Set, replace or (`None`) remove one inline field of a block slice, on the line
+/// where the field lives. A task, a list item and a paragraph keep their fields on
+/// the first line, and that is the line rewritten. A callout may keep them on a line
+/// of their own under the title — a block type's template writes
+/// `> [!requirement] text` then `> [priority:: P0] [status:: draft]` — so there the
+/// key is rewritten on the line that holds it, and a new key joins the last line
+/// that already carries fields (the first line when none does). Looking at the first
+/// line alone left the old value where it was and wrote a second field of the same
+/// key above it. None = the key is not a field key.
+pub fn set_block_field_value(slice: &str, key: &str, value: Option<&str>) -> Option<String> {
+    if !is_field_key(key) {
+        return None;
+    }
+    if !slice.trim_start().starts_with('>') {
+        let mut out = None;
+        let rewritten = rewrite_first_line(slice, |l| {
+            let s = set_field_value(l, key, value);
+            out = s.clone();
+            s.unwrap_or_else(|| l.to_string())
+        });
+        return out.map(|_| rewritten);
+    }
+    // each line with its own ending, so the block comes back byte for byte around the edit
+    let lines: Vec<&str> = slice.split_inclusive('\n').collect();
+    fn body(l: &str) -> &str {
+        l.trim_end_matches('\n').trim_end_matches('\r')
+    }
+    let quoted = |l: &str| l.trim_start().starts_with('>');
+    let target = lines
+        .iter()
+        .position(|l| quoted(l) && line_holds_key(body(l), key))
+        .or_else(|| lines.iter().rposition(|l| quoted(l) && !scan_fields(body(l), 0).is_empty()))
+        .unwrap_or(0);
+    let mut out = String::with_capacity(slice.len() + key.len() + 8);
+    for (i, line) in lines.iter().enumerate() {
+        if i == target {
+            let text = body(line);
+            out.push_str(&set_field_value(text, key, value)?);
+            out.push_str(&line[text.len()..]);
+        } else {
+            out.push_str(line);
+        }
+    }
+    Some(out)
+}
+
 /// Apply a rewrite to the first line of a block slice, its other lines kept verbatim
 /// (markers and fields live on a block's first line by convention).
 pub fn rewrite_first_line(slice: &str, f: impl FnOnce(&str) -> String) -> String {
@@ -313,6 +373,30 @@ mod tests {
         assert_eq!(set_field_value("- [ ] a [status:: ] b", "status", Some("open")).unwrap(), "- [ ] a [status:: open] b");
         assert_eq!(set_field_value("- a priority:: 3", "priority", Some("1")).unwrap(), "- a priority:: 1");
         assert!(set_field_value("- a", "bad key", Some("x")).is_none());
+    }
+
+    #[test]
+    fn a_callout_s_field_is_set_on_the_line_that_holds_it() {
+        // a block type's template keeps a callout's fields under its title
+        let req = "> [!requirement] p99 under 50 ms\n> [priority:: P0] [status:: draft] ^r1";
+        // an existing key is rewritten where it stands, never doubled on the title line
+        assert_eq!(set_block_field_value(req, "status", Some("accepted")).unwrap(), "> [!requirement] p99 under 50 ms\n> [priority:: P0] [status:: accepted] ^r1");
+        // a new key joins the line that carries the fields, before the id
+        assert_eq!(
+            set_block_field_value(req, "iteration", Some("v1")).unwrap(),
+            "> [!requirement] p99 under 50 ms\n> [priority:: P0] [status:: draft] [iteration:: v1] ^r1"
+        );
+        assert_eq!(set_block_field_value(req, "priority", None).unwrap(), "> [!requirement] p99 under 50 ms\n> [status:: draft] ^r1");
+        // the placeholder a template leaves is filled where it is
+        let card = "> [!card] Q?\n> A.\n> [due:: ] #card";
+        assert_eq!(set_block_field_value(card, "due", Some("2026-09-06")).unwrap(), "> [!card] Q?\n> A.\n> [due:: 2026-09-06] #card");
+        // a callout with no field anywhere takes a new one on its title line, as before
+        assert_eq!(set_block_field_value("> [!decision] go with A ^d1", "date", Some("2026-09-04")).unwrap(), "> [!decision] go with A [date:: 2026-09-04] ^d1");
+        assert_eq!(set_block_field_value("> [!decision] go with A\n> because B ^d1", "date", Some("2026-09-04")).unwrap(), "> [!decision] go with A [date:: 2026-09-04]\n> because B ^d1");
+        // line endings survive, and a block that is not a callout is its first line only
+        assert_eq!(set_block_field_value("> [!requirement] x\r\n> [status:: draft]\r\n", "status", Some("shipped")).unwrap(), "> [!requirement] x\r\n> [status:: shipped]\r\n");
+        assert_eq!(set_block_field_value("- [ ] a ^k1\n  - child [owner:: 王]", "owner", Some("李")).unwrap(), "- [ ] a [owner:: 李] ^k1\n  - child [owner:: 王]");
+        assert!(set_block_field_value("> [!note] a", "bad key", Some("x")).is_none());
         assert_eq!(rewrite_first_line("- [ ] a\n  sub\n", |l| set_checkbox(l, TaskState::Done)), "- [x] a\n  sub\n");
     }
 

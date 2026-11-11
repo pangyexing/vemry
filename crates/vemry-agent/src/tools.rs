@@ -544,7 +544,7 @@ pub fn tool_defs() -> Vec<ToolDef> {
         ),
         f(
             "set_block_field",
-            "Set, replace or remove (value null) one inline `[key:: value]` field on a block's first line — owner, project, priority, status, supports and the like. Kept in place when present, appended before the block's ^id when new. For a task's due/scheduled dates use update_task. Requires user approval unless the note is the working note.",
+            "Set, replace or remove (value null) one inline `[key:: value]` field of a block — owner, project, priority, status, iteration and the like (an evidence block's `supports:` is not a field: it is text at the end of the block, added with edit_note). Rewritten in place when present; a new one goes on the block's first line before its ^id, or, in a callout that keeps its fields on a line under the title, with them. For a task's due/scheduled dates use update_task. Requires user approval unless the note is the working note.",
             json!({
                 "type": "object",
                 "properties": {
@@ -1559,20 +1559,9 @@ pub fn prepare_write(
                     }
                     vemry_core::taskedit::rewrite_first_line(slice, |l| vemry_core::taskedit::reschedule_line(l, field, value.as_deref()))
                 }
-                _ => {
-                    let mut bad_key = false;
-                    let out = vemry_core::taskedit::rewrite_first_line(slice, |l| match vemry_core::taskedit::set_field_value(l, key, value.as_deref()) {
-                        Some(s) => s,
-                        None => {
-                            bad_key = true;
-                            l.to_string()
-                        }
-                    });
-                    if bad_key {
-                        return Err(ToolError::Other(format!("not a field key: '{key}' (letters, digits, _ and -, not all digits)")));
-                    }
-                    out
-                }
+                // on the line where the field lives: a callout may keep its fields under its title
+                _ => vemry_core::taskedit::set_block_field_value(slice, key, value.as_deref())
+                    .ok_or_else(|| ToolError::Other(format!("not a field key: '{key}' (letters, digits, _ and -, not all digits)")))?,
             };
             block_rewrite_request(request_id, name, &id, &raw, span, new_slice)
         }
@@ -2224,6 +2213,12 @@ mod tests {
         assert!(prepare_write(&vault, "s6".into(), "set_block_field", &json!({"path": "P.md", "block": "^p1", "key": "bad key", "value": "x"}), None, None).unwrap_err().to_string().contains("not a field key"));
         assert!(prepare_write(&vault, "s7".into(), "set_block_field", &json!({"path": "P.md", "block": "^p1", "key": "owner", "value": "a]b"}), None, None).is_err());
         assert!(prepare_write(&vault, "s8".into(), "set_block_field", &json!({"path": "P.md", "block": "^p1", "key": "supports", "value": "[[X#^y]]"}), None, None).unwrap_err().to_string().contains("edit_note"));
+        // a typed callout keeps its fields under its title: the status there is the one that changes
+        std::fs::write(vault.root().join("PRD.md"), "# PRD\n\n> [!requirement] p99 under 50 ms\n> [priority:: P0] [status:: draft] ^r1\n").unwrap();
+        let vault = Vault::open(vault.root()).unwrap();
+        let req = prepare_write(&vault, "s9".into(), "set_block_field", &json!({"path": "PRD.md", "block": "^r1", "key": "status", "value": "accepted"}), None, None).unwrap();
+        assert!(req.new_content.contains("> [!requirement] p99 under 50 ms\n> [priority:: P0] [status:: accepted] ^r1"), "{}", req.new_content);
+        assert_eq!(req.new_content.matches("status::").count(), 1, "one status, not a second one on the title line");
     }
 
     /// recent_changes: blocks stamped since the day (the fixture is written now, so today catches it and tomorrow does not); filters by kind and note; private notes counted only.

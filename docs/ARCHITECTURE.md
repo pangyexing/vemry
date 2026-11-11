@@ -793,7 +793,9 @@ session log records kind and path only, and the body exists only in the model's 
   execute only after the gate. They write as the user does: `append_note` lands by the
   vault's rule (`insert.rs`; a missing heading is an error, never a silent fallback);
   `update_task` and `set_block_field` go through `taskedit`, so a task the AI ticks lands
-  byte for byte as one dragged on the board; `set_frontmatter` refuses the `private` and
+  byte for byte as one dragged on the board, and a callout's field is rewritten on the line
+  that holds it, as a click on its chip does (a block type's template keeps a callout's
+  fields under its title); `set_frontmatter` refuses the `private` and
   `vemry` keys; a move is the file tree's own `Vault::rename_path`.
 - **Session-level** (`is_session_tool`) — update_plan, list_sources, propose_plan,
   propose_actions, open_for_reading — touch no note and pass no write gate.
