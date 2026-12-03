@@ -1,6 +1,13 @@
 ---
 title: Jain & Wallace 2019
+authors: Sarthak Jain, Byron C. Wallace
+year: 2019
+venue: NAACL
 source: https://arxiv.org/abs/1902.10186
+topics: [interpretability, attention]
+methods: [counterfactual-weights, gradient-comparison]
+takeaway: Alternative attention weights often leave BiLSTM predictions nearly unchanged
+status: cited
 tags: [attention, reading]
 ---
 

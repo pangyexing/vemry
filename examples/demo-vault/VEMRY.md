@@ -10,7 +10,7 @@ This file is injected into the AI agent's system prompt: it is the constitution 
 - `concepts/` — one short note per idea already understood; a study starts from these
 - `cards/` — decks not tied to one paper; the Review view reads every `> [!card]` in the vault
 - `research/` — one note per question; claims carry `^id` so evidence can point at them
-- `research/evidence/` — one note per source; each finding is a `> [!evidence]` with `supports:`
+- `research/evidence/` — one note per source, with frontmatter fields (`authors`, `year`, `topics`, `methods`, `takeaway`, `status`) shown in the live note table; each finding is a `> [!evidence]` with `supports:`
 - `projects/` — things with a next action; tasks live here and in the journal, not in research notes
 - `product/` — one note per product: requirements, decisions and open questions as typed blocks, an iteration as a field on the block (`iteration:: v0.1`); a brief for a coding agent sits beside its spec
 - `product/feedback/` — what people said, one note per occasion; each remark is a `> [!evidence]` with `supports:` pointing at the decision it bears on

@@ -48,6 +48,7 @@ And every day:
 9. Open the Board and tick a task: the line in [[Reproducing the Transformer]] changes with it
 10. Open Session Replay: a retelling checked and turned into cards, an edit refused at the gate that never reached the file, and the inbox being filed
 11. Open the Claims view: the decisions of [[Group Quiz]] stand beside the research claims, two with the group's feedback behind them and one with nothing yet. Then open the Board and group it by `iteration`
+12. Try the live note table below (or in [[Is attention explanation]]): switch *Group* from `topics` to `status`, click a cell to edit a field or add a tag, or click *+ New entry* to create a source note in place — every edit writes straight back to YAML frontmatter
 
 ## Where to look
 
@@ -57,4 +58,14 @@ Every view is a query over the same files, and nothing is stored twice. What is 
 kind: task
 task_state: todo
 due_before: today
+```
+
+And the sources behind [[Is attention explanation]], shown as an embedded note table over `research/evidence/`:
+
+```vemry-query
+from: notes
+folder: research/evidence
+view: table
+columns: authors, year, topics, takeaway, status
+group: topics
 ```

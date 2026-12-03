@@ -1,6 +1,13 @@
 ---
 title: Wiegreffe & Pinter 2019
+authors: Sarah Wiegreffe, Yuval Pinter
+year: 2019
+venue: EMNLP
 source: https://arxiv.org/abs/1908.04626
+topics: [interpretability, attention, methodology]
+methods: [adversarial-training, uniform-baseline]
+takeaway: Hand-swapped weights are not learned; distinguish plausible from faithful explanation
+status: cited
 tags: [attention, reading]
 ---
 

@@ -114,6 +114,14 @@ Tab, Shift-Tab and Enter in its source, the rendered table's add bars, the Table
 of the context menu on a rendered cell, and the palette's table commands — in a scratch
 vault, going back to yours before it ends.
 
+`notetable` drives embedded note tables end to end in a scratch research vault:
+the starter live table over `references/`, multi-value tag grouping and folding,
+column sorting, toolbar Group and Columns popovers (including adding a custom
+column), inline multi-tag / text / state cell editing persisted to YAML
+frontmatter, inline `+ New entry` and per-group `+` creation, toolbar `Fill with AI`
+handoff to `/catalog-sources`, `/notetable` slash insertion, and the
+`insert-note-table` command.
+
 `onboarding` drives what a first launch meets: the welcome page's way into the example
 vault, the new-vault dialog's templates, a vault created for product work (its starter
 note, its block types, the methods the research panel leads with, the model setup when
@@ -220,10 +228,10 @@ VEMRY_PROBE=onboarding,exit pnpm tauri dev --config '{"identifier":"app.vemry.de
 ## Writing
 
 Everything written in this repository is in English — commit messages, PR text,
-code comments and documentation. `README.zh-CN.md` and `docs/SYNTAX.zh-CN.md` are
-the two deliberate exceptions: user-facing translations that mirror their English
-originals and change with them. See CLAUDE.md for the full convention, including
-the rule against naming other products.
+code comments and documentation. `README.zh-CN.md`, `docs/GETTING-STARTED.zh-CN.md`
+and `docs/SYNTAX.zh-CN.md` are the three deliberate exceptions: user-facing
+translations that mirror their English originals and change with them. See
+CLAUDE.md for the full convention, including the rule against naming other products.
 
 ## License
 

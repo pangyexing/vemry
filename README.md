@@ -8,7 +8,7 @@ A local-first AI study workbench. Capture a thought, clip a page or a paper, rea
 beside a translation, study it chapter by chapter and review it as cards. The AI does
 the chores; the reading and thinking stay yours, in plain Markdown on your computer.
 
-[**Download**](https://vemry.app/download) · [Website](https://vemry.app) · [Get started](#get-started) · [Docs](#learn-more) · [Discussions](https://github.com/pangyexing/vemry/discussions)
+[**Download**](https://vemry.app/download) · [Website](https://vemry.app) · [Get started](#get-started) · [Guide](docs/GETTING-STARTED.md) · [Docs](#learn-more) · [Discussions](https://github.com/pangyexing/vemry/discussions)
 
 [![Release](https://img.shields.io/github/v/release/pangyexing/vemry?include_prereleases&sort=semver)](https://github.com/pangyexing/vemry/releases)
 [![CI](https://github.com/pangyexing/vemry/actions/workflows/ci.yml/badge.svg)](https://github.com/pangyexing/vemry/actions/workflows/ci.yml)
@@ -41,7 +41,7 @@ on your machine.
 | If you | You get | Start with |
 |---|---|---|
 | **study**: papers, textbooks, long articles | A text read chapter by chapter, your retelling checked against the source, and the gaps kept as cards that come back before they fade | *Study a paper*, the Review view |
-| **research**: one question across many sources | Each claim with the evidence that stands behind it, every source marked verified or not, and answers that cite the block they read | *Research a topic*, *Compare side by side*, the Claims and Evidence views |
+| **research**: one question across many sources | Sources organised in a live note table, each claim with the evidence that stands behind it, every web source marked verified or not, and answers that cite the block they read | *Research a topic*, *Catalog sources*, *Compare side by side*, note tables, the Claims and Evidence views |
 | **build a product**: specs, decisions, work handed to a coding agent | Requirements, decisions and open questions as blocks you can query, the feedback each decision rests on, and a brief a coding agent can take as it stands | *Write a PRD*, *Plan the iteration*, *Implementation brief*, the Board |
 
 All three happen in the same folder of Markdown. The example vault has a thread of
@@ -160,6 +160,13 @@ them stores anything of its own; each is a query over the one index, so ticking 
 task in any of them changes that line in the file, and a `vemry-query` fence inside
 a note renders the same query in place.
 
+Need a table of papers, sources or reading notes inside a page? Type `/notetable`
+(or press ⌘P → *Insert note table*) to embed a live **note table** over any folder:
+each row is a Markdown note, each column is a frontmatter field, multi-value tag
+columns group across every matching tag, cells edit straight back to disk, and
+*+ New entry* creates notes in place — no query syntax needed, with *Fill with AI*
+on the toolbar to bring in links or PDFs and fill missing fields.
+
 ![Board view — every task in the vault, by state](docs/assets/kanban.png)
 
 ![Graph — the same index, drawn as links; the three private notes are visible to you and not to the model](docs/assets/graph.png)
@@ -172,8 +179,9 @@ note as a block. Press `@` to hand the AI a note, a folder or the current select
 
 ### Hand over the chores, on your terms
 
-Twenty-five built-in skills cover the work around reading: tidy a folder, file the
-inbox, restructure a note, sort meeting notes into actions and decisions, set papers,
+Twenty-six built-in skills cover the work around reading: tidy a folder, file the
+inbox, restructure a note, catalog PDFs, links, clips or references into structured
+fields and a live note table, sort meeting notes into actions and decisions, set papers,
 products or options side by side with a source in every cell, record what a source
 shows as evidence for a claim, write a hypothesis down with the day it will be
 checked, start and close the day, draft the week's review from the week's notes for
@@ -246,6 +254,10 @@ with no filesystem, no network and no processes.
 
 That is the whole loop. Everything it made is a Markdown file in your folder.
 
+For a step-by-step walkthrough — choosing a starter template, organising sources in
+a live note table, importing BibTeX, working offline without AI, and setting up
+privacy zones — see [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).
+
 On Windows and Linux, read ⌘ as Ctrl and ⌥ as Alt.
 
 ### First things to try
@@ -255,6 +267,7 @@ AI panel (⌘J from anywhere) and type one of these:
 
 ```
 Study this: https://arxiv.org/abs/1706.03762
+Catalog the sources in research/evidence/ and fill any missing fields.
 Here is my retelling of chapter 3: … Where does it drift from the paper?
 Give me an experiment for section 3.2 that I can run here.
 Quiz me on the cards that are due today.
@@ -336,8 +349,8 @@ complete dialect and each fallback: [docs/SYNTAX.md](docs/SYNTAX.md).
 
 The first release is 1.0.0 ([changelog](https://vemry.app/changelog)). It holds
 the editor and its live preview, quick capture from any app and from a paired
-phone, the Agenda, Board, Timeline, Graph, Claims, Evidence, Review and Session
-Replay views, the block index and query API, the agent with its tools behind the
+phone, the Today, Agenda, Board, Timeline, Graph, Claims, Evidence, Review and Session
+Replay views, embedded note tables over any folder, the block index and query API, the agent with its tools behind the
 write gate, privacy zones, the scripting sandbox, the built-in browser with
 clipping, side-by-side translation of a note, a web page or a PDF, the optional
 vemry account with hosted AI credit, and an interface in English, Chinese,
@@ -353,6 +366,8 @@ window. The seam each one grows from is listed in
 
 - [vemry.app](https://vemry.app) — the website: each capability shown at work, the
   downloads, pricing and the changelog
+- [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) — step-by-step guide from first
+  launch to note tables, source cataloguing, offline use and privacy zones
 - [docs/SYNTAX.md](docs/SYNTAX.md) — the Markdown dialect and how it degrades
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — the layers, the flows, the security
   boundaries, and the network-exit list

@@ -31,3 +31,15 @@ The last claim has nothing behind it yet: it started as a capture on the train, 
 ## Why it matters here
 
 The heatmap in [[01 Scaled dot-product attention]] is a picture of the computation. Whether it is also a picture of the reasons is what the claims above are about, and it is worth one sentence of caution on Friday's slides.
+
+## Sources
+
+Every file in `research/evidence/` as a live note table — click a cell to edit a field, change *Group*, or press *+ New entry* to add a source note in place:
+
+```vemry-query
+from: notes
+folder: research/evidence
+view: table
+columns: authors, year, topics, takeaway, status
+group: topics
+```

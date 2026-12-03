@@ -70,10 +70,10 @@ subjects and bodies, PR titles and bodies, code comments (including `///` and
 `/** */` doc comments), and documentation (this file, `CONTRIBUTING.md`,
 `docs/`).
 
-Two deliberate exceptions, both user-facing translations rather than project
-writing: `README.zh-CN.md` and `docs/SYNTAX.zh-CN.md` exist so Chinese readers get
-the same two documents in their own language. They mirror their English originals
-section for section and change together with them.
+Three deliberate exceptions, all user-facing translations rather than project
+writing: `README.zh-CN.md`, `docs/GETTING-STARTED.zh-CN.md` and `docs/SYNTAX.zh-CN.md`
+exist so Chinese readers get those three documents in their own language. They mirror
+their English originals section for section and change together with them.
 
 Every comment and document in the repository has been swept into English. What
 Chinese remains is functional and stays: the second element of each pair in
