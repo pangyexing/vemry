@@ -40,8 +40,13 @@ enum Block {
 }
 
 /// The page's Markdown → the note. `front` is extra frontmatter (authors, year,
-/// genre) the caller knows; `title` and `source` are always written.
-pub fn compose_source_note(markdown: &str, url: &str, title: &str, front: &[(String, String)]) -> Imported {
+/// genre, topics, takeaway, status…) the caller knows; `title` and `source` are always written.
+pub fn compose_source_note(
+    markdown: &str,
+    url: &str,
+    title: &str,
+    front: &[(String, vemry_core::FrontmatterValue)],
+) -> Imported {
     let lines = fold_bullets(markdown);
     let raw = group_blocks(&lines);
     let mut blocks: Vec<Block> = raw.into_iter().map(classify).collect();
@@ -405,7 +410,12 @@ fn section_number(text: &str) -> Option<(String, usize)> {
     Some((parts.concat(), parts.len()))
 }
 
-fn assemble(blocks: Vec<Block>, url: &str, title: &str, front: &[(String, String)]) -> Imported {
+fn assemble(
+    blocks: Vec<Block>,
+    url: &str,
+    title: &str,
+    front: &[(String, vemry_core::FrontmatterValue)],
+) -> Imported {
     // The title is a page's <title> element: squashed onto one line before it goes
     // anywhere, or a newline in it would break out of both the frontmatter and the H1
     let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -413,8 +423,27 @@ fn assemble(blocks: Vec<Block>, url: &str, title: &str, front: &[(String, String
     // has to be quoted (a `:`, a `#`, a leading `>` or `|`, a bare number)
     let mut fm = vemry_core::Frontmatter { title: Some(title.clone()), ..Default::default() };
     for (k, v) in front {
-        if !v.trim().is_empty() && k != "title" && k != "source" {
-            fm.extra.insert(k.clone().into(), v.trim().into());
+        if matches!(k.as_str(), "title" | "source" | "private" | "vemry") {
+            continue;
+        }
+        match v {
+            vemry_core::FrontmatterValue::Scalar(s) => {
+                let t = s.trim();
+                if !t.is_empty() {
+                    fm.extra.insert(k.clone().into(), t.into());
+                }
+            }
+            vemry_core::FrontmatterValue::List(items) => {
+                let clean: Vec<String> = items.iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect();
+                if clean.is_empty() {
+                    continue;
+                }
+                if k == "tags" {
+                    fm.tags = clean;
+                } else {
+                    fm.extra.insert(k.clone().into(), clean.into());
+                }
+            }
         }
     }
     fm.extra.insert("source".into(), url.into());
@@ -541,7 +570,13 @@ mod tests {
     const PAGE: &str = "Provided proper attribution is provided, Google hereby grants permission.\n\n Ashish Vaswani ††thanks: Equal contribution.\n\n###### Abstract\n\nThe dominant sequence transduction models are based on complex recurrent networks.\n\n## 1 Introduction\n\nRecurrent neural networks \\[[13](#bib.bib13)\\] and gated recurrent \\[[7](#bib.bib7)\\] networks have been established.\n\nAs noted in Table [1](#S4.T1), a self-attention layer connects all positions.\n\n## 3 Model Architecture\n\n![Refer to caption](https://arxiv.org/html/1706.03762v7/Figures/ModalNet-21.png)\n\nFigure 1: The Transformer - model architecture.\n\nMost competitive models have an encoder-decoder structure \\[[5](#bib.bib5), [2](#bib.bib2)\\].\n\n### 3.1 Encoder and Decoder Stacks\n\n##### Encoder:\n\nThe encoder is composed of a stack of $N=6$ identical layers.\n\n##### Decoder:\n\nThe decoder is also composed of a stack of $N=6$ identical layers.\n\n#### 3.2.1 Scaled Dot-Product Attention\n\nWe compute the dot products of the query with all keys.\n\n|  | $$\\mathrm{Attention}(Q,K,V)=\\mathrm{softmax}(\\frac{QK^{T}}{\\sqrt{d_{k}}})V$$ |  | (1) |\n| --- | --- | --- | --- |\n\nFor large values of $d_k$ the dot products grow large.\n\n#### 3.2.2 Multi-Head Attention\n\nScaled Dot-Product Attention\n\n![Refer to caption](https://arxiv.org/html/1706.03762v7/Figures/ModalNet-19.png)\n\nMulti-Head Attention\n\n![Refer to caption](https://arxiv.org/html/1706.03762v7/Figures/ModalNet-20.png)\n\nFigure 2: (left) Scaled Dot-Product Attention. (right) Multi-Head Attention consists of several attention layers.\n\n|  | $\\displaystyle\\mathrm{MultiHead}(Q,K,V)$ | $\\displaystyle=\\mathrm{Concat}(\\mathrm{head_{1}},...,\\mathrm{head_{h}})W^{O}$ |  |\n| --- | --- | --- | --- |\n|  | $\\displaystyle\\text{where}~\\mathrm{head_{i}}$ | $\\displaystyle=\\mathrm{Attention}(QW^{Q}_{i},KW^{K}_{i},VW^{V}_{i})$ |  |\n\nThe Transformer uses attention in three ways:\n\n*   •\n\n    In encoder-decoder attention layers, the queries come from the decoder.\n\n*   •\n\n    The encoder contains self-attention layers.\n\n## 4 Why Self-Attention\n\nTable 1: Maximum path lengths, per-layer complexity and minimum number of sequential operations.\n\n| Layer Type | Complexity per Layer | Sequential | Maximum Path Length |\n| --- | --- | --- | --- |\n| Self-Attention | $O(n^{2}\\cdot d)$ | $O(1)$ | $O(1)$ |\n| Recurrent | $O(n\\cdot d^{2})$ | $O(n)$ | $O(n)$ |\n\n## 7 Conclusion\n\nIn this work, we presented the Transformer.\n\n##### Acknowledgements\n\nWe are grateful to Nal Kalchbrenner.\n\n## References\n\n*   [1] Jimmy Lei Ba. Layer normalization. 2016.\n\n## Attention Visualizations\n\nFigure 3: An example of the attention mechanism.\n";
 
     fn imported() -> Imported {
-        compose_source_note(PAGE, "https://arxiv.org/html/1706.03762", "Attention Is All You Need", &[("authors".into(), "Vaswani et al.".into()), ("year".into(), "2017".into())])
+        use vemry_core::FrontmatterValue::Scalar;
+        compose_source_note(
+            PAGE,
+            "https://arxiv.org/html/1706.03762",
+            "Attention Is All You Need",
+            &[("authors".into(), Scalar("Vaswani et al.".into())), ("year".into(), Scalar("2017".into()))],
+        )
     }
 
     #[test]

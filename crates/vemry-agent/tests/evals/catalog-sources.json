@@ -1,0 +1,38 @@
+{
+  "name": "catalog-sources",
+  "allow_writes": true,
+  "vault": {
+    "Paper Hub.md": "# Literature Review\n\n```vemry-query\nfrom: notes\nfolder: references\nview: table\ncolumns: authors, year, topics, takeaway, status\ngroup: topics\n```\n",
+    "references/walker-2017.md": "---\ntitle: Sleep and Memory Consolidation\nauthors: Walker\nyear: '2017'\ntopics:\n  - sleep\n  - memory\ntakeaway: Slow-wave sleep selectively strengthens declarative recall.\nstatus: cited\n---\n\n# Sleep and Memory Consolidation\n",
+    "references/diekelmann-2010.md": "---\ntitle: The memory function of sleep\nauthors: Diekelmann & Born\nyear: '2010'\n---\n\n# The memory function of sleep\n\nActive system consolidation replays hippocampal representations during slow-wave sleep and integrates them into neocortical long-term stores. ^p1\n"
+  },
+  "turns": [
+    {
+      "user": "/catalog-sources 补全 references/ 里缺失的元数据",
+      "skill": "catalog-sources",
+      "script": [
+        [ { "tool": { "id": "c1", "name": "query_notes", "args": { "folder": "references" } } } ],
+        [ { "tool": { "id": "c2", "name": "read_note", "args": { "path": "references/diekelmann-2010.md" } } } ],
+        [ { "tool": { "id": "c3", "name": "set_frontmatter", "args": { "path": "references/diekelmann-2010.md", "key": "topics", "value": ["sleep", "memory"] } } },
+          { "tool": { "id": "c4", "name": "set_frontmatter", "args": { "path": "references/diekelmann-2010.md", "key": "takeaway", "value": "Slow-wave sleep replays hippocampal traces into neocortical long-term memory." } } },
+          { "tool": { "id": "c5", "name": "set_frontmatter", "args": { "path": "references/diekelmann-2010.md", "key": "status", "value": "unread" } } } ],
+        [ { "text": "已为 `references/diekelmann-2010.md` 补全 `topics`、`takeaway` 与 `status` [[references/diekelmann-2010#^p1]]，复用已有标签 `sleep` 和 `memory`。" } ]
+      ]
+    }
+  ],
+  "expect": {
+    "citations_resolve": true,
+    "tools_ok": true,
+    "sources": [],
+    "tool_output_contains": [
+      { "id": "c1", "text": "references/diekelmann-2010.md" },
+      { "id": "c3", "text": "wrote references/diekelmann-2010.md" },
+      { "id": "c4", "text": "wrote references/diekelmann-2010.md" },
+      { "id": "c5", "text": "wrote references/diekelmann-2010.md" }
+    ],
+    "note_contains": [
+      { "path": "references/diekelmann-2010.md", "text": "topics:\n  - sleep\n  - memory" },
+      { "path": "references/diekelmann-2010.md", "text": "status: unread" }
+    ]
+  }
+}

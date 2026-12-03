@@ -96,6 +96,7 @@ fn dispatch_call(env: &BindEnv, method: &str, payload: &str) -> String {
     };
     match method {
         "query" => call_query(env, p),
+        "query_notes" => call_query_notes(env, p),
         "read" => call_read(env, p),
         "list" => call_list(env, p),
         "search" => call_search(env, p),
@@ -185,6 +186,21 @@ fn call_query(env: &BindEnv, p: Value) -> String {
     match with_vault(env, |v| {
         // The script's perspective decides whether it reads as the agent does.
         let hits = if hide { v.query_for_agent(&q).0 } else { v.index().query(&q) };
+        serde_json::to_value(hits).map_err(|e| e.to_string())
+    }) {
+        Ok(v) => ok(v),
+        Err(e) => err(e),
+    }
+}
+
+fn call_query_notes(env: &BindEnv, p: Value) -> String {
+    let q: vemry_core::NoteQuery = match serde_json::from_value(p) {
+        Ok(q) => q,
+        Err(e) => return err(format!("bad query: {e}")),
+    };
+    let hide = env.perspective.hide_private;
+    match with_vault(env, |v| {
+        let hits = if hide { v.query_notes_for_agent(&q).0 } else { v.index().query_notes(&q) };
         serde_json::to_value(hits).map_err(|e| e.to_string())
     }) {
         Ok(v) => ok(v),
@@ -686,6 +702,7 @@ const GLUE_JS: &str = r#"
   const vemry = {
     lab,
     query: (q) => invoke("query", q ?? {}),
+    queryNotes: (q) => invoke("query_notes", q ?? {}),
     read: (path) => invoke("read", { path: String(path) }),
     list: (folder) => invoke("list", { folder: folder == null ? null : String(folder) }),
     search: (query, limit) => invoke("search", { query: String(query), limit: limit ?? null }),

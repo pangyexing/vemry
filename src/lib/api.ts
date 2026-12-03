@@ -214,6 +214,8 @@ export interface BlockQuery {
   kind?: "paragraph" | "heading" | "list_item" | "task" | "claim" | "evidence" | "code_block" | "private";
   /** Exact vault-relative path of one note (e.g. `projects/Alpha.md`), not a substring. */
   note?: string;
+  /** Restrict to notes under this vault-relative folder prefix. */
+  folder?: string;
   tag?: string;
   text?: string;
   task_state?: TaskState;
@@ -223,6 +225,37 @@ export interface BlockQuery {
   field?: string | FieldFilter | (string | FieldFilter)[];
   limit?: number;
 }
+
+/** One frontmatter field of a note (mirrors vemry-core's `NoteField`). */
+export interface NoteField {
+  key: string;
+  values: string[];
+  list: boolean;
+}
+
+/** One note row returned by `query_notes` (mirrors vemry-core's `NoteHit`). */
+export interface NoteHit {
+  id: string;
+  title: string;
+  folder: string;
+  tags: string[];
+  created: string | null;
+  source: string | null;
+  mtime_ms: number;
+  fields: NoteField[];
+}
+
+/** Note-level query (mirrors vemry-core's `NoteQuery`). */
+export interface NoteQuery {
+  folder?: string;
+  tag?: string;
+  text?: string;
+  field?: string | FieldFilter | (string | FieldFilter)[];
+  limit?: number;
+}
+
+/** A frontmatter value written through `noteSetFrontmatter` or `noteCreateEntry` (mirrors `FrontmatterValue`). */
+export type FrontmatterValue = string | string[];
 
 /** What a wikilink fragment points at (mirrors vemry-core's `RefTarget`). */
 export type RefTarget =
@@ -1289,6 +1322,12 @@ export const api = {
   noteRead: (path: string) => invoke<{ id: string; content: string }>("note_read", { path }),
   noteWrite: (path: string, content: string) => invoke<void>("note_write", { path, content }),
   noteCreate: (title: string, folder?: string) => invoke<string>("note_create", { title, folder }),
+  /** Create a note with initial frontmatter fields and body (used by note tables' "+ New entry"). */
+  noteCreateEntry: (title: string, folder: string | null, fields: [string, FrontmatterValue][], body?: string) =>
+    invoke<string>("note_create_entry", { title, folder, fields, body }),
+  /** Set, replace or remove (null) one top-level frontmatter key on a note. */
+  noteSetFrontmatter: (path: string, key: string, value: FrontmatterValue | null) =>
+    invoke<void>("note_set_frontmatter", { path, key, value }),
   /** Located insertion: a matching section lands at the end of that section, and a
    *  missing or unspecified one at the end of the file (with blank lines normalised).
    *  It returns where it actually landed, which is how the caller knows to say "that
@@ -1306,6 +1345,7 @@ export const api = {
   search: (query: string, limit?: number) => invoke<SearchHit[]>("search", { query, limit }),
   linksGet: (path: string) => invoke<NoteLinks>("links_get", { path }),
   queryBlocks: (query: BlockQuery) => invoke<BlockHit[]>("query_blocks", { query }),
+  queryNotes: (query: NoteQuery) => invoke<NoteHit[]>("query_notes", { query }),
   graphGet: () => invoke<GraphData>("graph_get"),
   linkTargets: () => invoke<string[]>("link_targets"),
   /** Inline-field keys in use and their frequent values (for `key::` completion and group-by menus). */

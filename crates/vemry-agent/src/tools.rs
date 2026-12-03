@@ -144,11 +144,17 @@ pub fn import_page_def() -> ToolDef {
             "type": "object",
             "properties": {
                 "url": {"type": "string", "description": "The page's http(s) URL (an arXiv paper: its HTML version, https://arxiv.org/html/<id>)"},
-                "path": {"type": "string", "description": "Where the note lands, e.g. 'papers/vaswani-2017/source.md'"},
+                "path": {"type": "string", "description": "Where the note lands, e.g. 'papers/vaswani-2017/source.md' or 'references/vaswani-2017.md'"},
                 "title": {"type": "string", "description": "The note's title (default: the page's own)"},
                 "authors": {"type": "string", "description": "Frontmatter `authors`, when known"},
                 "year": {"type": "string", "description": "Frontmatter `year`, when known"},
-                "genre": {"type": "string", "description": "Frontmatter `genre`: method, empirical, theory, survey or system"}
+                "venue": {"type": "string", "description": "Frontmatter `venue` (journal, conference, site), when known"},
+                "genre": {"type": "string", "description": "Frontmatter `genre`: method, empirical, theory, survey or system"},
+                "topics": {"type": "array", "items": {"type": "string"}, "description": "Frontmatter `topics` list for grouping in note tables"},
+                "methods": {"type": "array", "items": {"type": "string"}, "description": "Frontmatter `methods` list (research or technical approaches)"},
+                "takeaway": {"type": "string", "description": "Short factual summary for the `takeaway` column"},
+                "status": {"type": "string", "description": "Initial reading state, e.g. 'unread'"},
+                "tags": {"type": "array", "items": {"type": "string"}, "description": "Frontmatter `tags` list"}
             },
             "required": ["url", "path"]
         }),
@@ -157,7 +163,7 @@ pub fn import_page_def() -> ToolDef {
 
 /// import_page's arguments: the URL, the landing path, the title if given, and the
 /// frontmatter pairs the model knows.
-pub type ImportArgs = (String, String, Option<String>, Vec<(String, String)>);
+pub type ImportArgs = (String, String, Option<String>, Vec<(String, vemry_core::FrontmatterValue)>);
 
 /// import_page's arguments, parsed.
 pub fn parse_import_args(args: &Value) -> Result<ImportArgs, String> {
@@ -170,10 +176,33 @@ pub fn parse_import_args(args: &Value) -> Result<ImportArgs, String> {
         return Err("import_page needs a `path` for the note".into());
     }
     let title = args.get("title").and_then(|v| v.as_str()).map(str::trim).filter(|t| !t.is_empty()).map(String::from);
-    let front: Vec<(String, String)> = ["authors", "year", "genre"]
-        .iter()
-        .filter_map(|k| args.get(*k).and_then(|v| v.as_str()).map(|v| ((*k).to_string(), v.trim().to_string())))
-        .collect();
+    let mut front: Vec<(String, vemry_core::FrontmatterValue)> = Vec::new();
+    for k in ["authors", "year", "venue", "genre", "takeaway", "status"] {
+        if let Some(s) = args.get(k).and_then(|v| v.as_str()).map(str::trim).filter(|s| !s.is_empty()) {
+            front.push((k.to_string(), vemry_core::FrontmatterValue::Scalar(s.to_string())));
+        }
+    }
+    for k in ["topics", "methods", "tags"] {
+        if let Some(v) = args.get(k) {
+            let items: Vec<String> = match v {
+                Value::Array(arr) => arr
+                    .iter()
+                    .filter_map(|x| x.as_str())
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect(),
+                Value::String(s) => s
+                    .split(',')
+                    .map(|p| p.trim().to_string())
+                    .filter(|p| !p.is_empty())
+                    .collect(),
+                _ => vec![],
+            };
+            if !items.is_empty() {
+                front.push((k.to_string(), vemry_core::FrontmatterValue::List(items)));
+            }
+        }
+    }
     Ok((url.to_string(), path.to_string(), title, front))
 }
 
@@ -433,6 +462,20 @@ pub fn tool_defs() -> Vec<ToolDef> {
                     "limit": {"type": "integer", "description": "Max results, default 50"}
                 },
                 "required": ["since"]
+            }),
+        ),
+        f(
+            "query_notes",
+            "Query notes with their frontmatter fields (including multi-value lists like topics or methods), filtered by folder, tag, text, or field conditions. Returns path, title, tags, source, and frontmatter fields for each note — use it to inspect a folder of sources or a note table's rows without reading every note in full.",
+            json!({
+                "type": "object",
+                "properties": {
+                    "folder": {"type": "string", "description": "Only notes under this folder (e.g. 'references' or 'clips')"},
+                    "tag": {"type": "string"},
+                    "text": {"type": "string", "description": "Substring filter on title, path, tags or frontmatter values"},
+                    "field": {"type": "string", "description": "Frontmatter field filter: `key` (present), `key = v`, `key != v`, `key < v`, `key > v`, `key ~ v`"},
+                    "limit": {"type": "integer", "description": "Max results, default and cap 200"}
+                }
             }),
         ),
         f(
@@ -862,6 +905,43 @@ pub fn execute_read_tool(vault: &Vault, name: &str, args: &Value) -> Result<Read
                 out.push_str(&format!("  (+{} more not shown)\n", bl_total - LINKS_MAX_EACH));
             }
             Ok(ReadOutcome { text: out, filtered })
+        }
+        "query_notes" => {
+            let mut q: vemry_core::NoteQuery =
+                serde_json::from_value(args.clone()).map_err(|e| ToolError::Other(format!("bad query: {e}")))?;
+            q.limit = Some(q.limit.unwrap_or(QUERY_BLOCKS_MAX_LIMIT).min(QUERY_BLOCKS_MAX_LIMIT));
+            let (hits, filtered) = vault.query_notes_for_agent(&q);
+            if hits.is_empty() {
+                return Ok(ReadOutcome { text: "(no matching notes)".into(), filtered });
+            }
+            let out: Vec<Value> = hits
+                .into_iter()
+                .map(|h| {
+                    let mut fields = serde_json::Map::new();
+                    for f in h.fields {
+                        if f.list {
+                            fields.insert(f.key, Value::Array(f.values.into_iter().map(Value::String).collect()));
+                        } else if let Some(first) = f.values.into_iter().next() {
+                            fields.insert(f.key, Value::String(first));
+                        }
+                    }
+                    let mut obj = serde_json::Map::new();
+                    obj.insert("path".into(), Value::String(h.id.to_string()));
+                    obj.insert("title".into(), Value::String(h.title));
+                    if !h.tags.is_empty() {
+                        obj.insert("tags".into(), Value::Array(h.tags.into_iter().map(Value::String).collect()));
+                    }
+                    if let Some(src) = h.source {
+                        obj.insert("source".into(), Value::String(src));
+                    }
+                    if !fields.is_empty() {
+                        obj.insert("fields".into(), Value::Object(fields));
+                    }
+                    Value::Object(obj)
+                })
+                .collect();
+            let text = serde_json::to_string_pretty(&out).map_err(|e| ToolError::Other(e.to_string()))?;
+            Ok(ReadOutcome { text, filtered })
         }
         "query_blocks" => {
             let mut q: BlockQuery =
@@ -2859,6 +2939,18 @@ mod tests {
         let scoped = read(&vault, "query_blocks", json!({"note": "Diary.md"})).unwrap();
         let missing = read(&vault, "query_blocks", json!({"note": "Missing.md"})).unwrap();
         assert_eq!(scoped.text, missing.text);
+    }
+
+    #[test]
+    fn query_notes_filters_private() {
+        let (_d, vault) = fixture();
+        let all = read(&vault, "query_notes", json!({})).unwrap();
+        assert!(!all.text.contains("Diary.md") && !all.text.contains("secret/"));
+        assert!(all.filtered >= 2);
+        let secret = read(&vault, "query_notes", json!({"folder": "secret"})).unwrap();
+        let missing = read(&vault, "query_notes", json!({"folder": "nonexistent"})).unwrap();
+        assert_eq!(secret.text, missing.text);
+        assert!(secret.filtered >= 1);
     }
 
     #[test]

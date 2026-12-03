@@ -431,41 +431,64 @@ limit: 20
 ```
 ````
 
-A YAML body with **eight flat scalars** for the query, all optional (`field` may
-repeat), plus two presentation keys:
+````markdown
+```vemry-query
+from: notes
+folder: references
+view: table
+columns: authors, year, topics, takeaway, status
+group: topics
+sort: year desc
+```
+````
+
+A YAML body of flat scalars, all optional (`field` may repeat), querying either
+blocks (`from: blocks`, the default) or notes (`from: notes`), plus presentation
+keys:
 
 | Field | Values |
 |---|---|
-| `kind` | `paragraph` / `heading` / `list_item` / `task` / `claim` / `evidence` / `code_block` / `private` (the last is for query blocks, views and scripts only: the agent never sees a private block) |
-| `note` | the exact vault-relative path of one note, e.g. `projects/Alpha.md` |
+| `from` | `blocks` (default) / `notes` — query individual blocks or whole notes with their frontmatter fields |
+| `folder` | vault-relative folder prefix (e.g. `references` or `papers/sleep`; matches nested subfolders) |
+| `view` | `list` / `table` (defaults to `list` for blocks, `table` for notes) |
+| `columns` | comma-separated field keys (`authors, year, topics, status` or `[authors, year]`) for note tables; when omitted, the most-used frontmatter keys of the matched notes are picked automatically |
+| `kind` | `paragraph` / `heading` / `list_item` / `task` / `claim` / `evidence` / `code_block` / `private` (block queries only; `private` is for query blocks, views and scripts only — the agent never sees a private block) |
+| `note` | the exact vault-relative path of one note, e.g. `projects/Alpha.md` (block queries only) |
 | `tag` | tag name (a leading `#` is stripped) |
-| `text` | substring of the body |
-| `task_state` | `todo` / `doing` / `done` / `cancelled` |
-| `due_before` | `YYYY-MM-DD` or `today` (evaluated in local time) |
-| `field` | `key` (present) / `key = v` / `key != v` / `key < v` / `key > v` / `key ~ text`; dates and numbers compare as such; several `field` lines all have to hold |
+| `text` | substring of block content, or of a note's title, path, tags and frontmatter values |
+| `task_state` | `todo` / `doing` / `done` / `cancelled` (block queries only) |
+| `due_before` | `YYYY-MM-DD` or `today` (evaluated in local time; block queries only) |
+| `field` | `key` (present) / `key = v` / `key != v` / `key < v` / `key > v` / `key ~ text`; dates and numbers compare as such; multi-value YAML lists match any item for `=`/`~`/`<`/`>` and require no item to equal the value for `!=`; several `field` lines all have to hold |
 | `limit` | positive integer |
-| `group` | `note` / `kind` / a field key — one collapsible group per value, blocks without the field under "None", last (presentation only: applied in the editor, not part of the query the agent's tool takes) |
-| `sort` | `note` / `kind` / `text` / a field key, optionally followed by `asc` (default) or `desc`; dates and numbers sort as such, blocks without the field last either way (presentation only, like `group`) |
+| `group` | for blocks: `note` / `kind` / a field key; for notes: `folder` / `tags` / a field key — one collapsible group per value (a note carrying a YAML list appears in each matching group), items without the field under "None", last (presentation only: applied in the editor) |
+| `sort` | for blocks: `note` / `kind` / `text` / a field key; for notes: `title` / `folder` / `created` / `modified` / a field key, optionally followed by `asc` (default) or `desc`; dates, numbers and state fields sort as such, items without the field last either way (presentation only, like `group`) |
 
 No nesting, no expressions — deliberately a safe subset: the query itself is
 read-only, cannot write to disk, and cannot reach the network.
 
-Each result row shows the block as a row, not as its source: a task's checkbox in
-the margin, the words with the markers, fields and anchor taken off, then the
-block's fields as chips (a state field with the glyph of its step — drawn once, on
-the chip — the rest as `key: value`), its tags — except the one
-the query's `tag:` already names, which every row would repeat — a task's dates,
-and the note's title. A block whose words are nothing but tags and fields (a
+In a block query (`from: blocks`), each result row shows the block as a row, not
+as its source: a task's checkbox in the margin, the words with the markers,
+fields and anchor taken off, then the block's fields as chips (a state field
+with the glyph of its step — drawn once, on the chip — the rest as `key: value`),
+its tags — except the one the query's `tag:` already names — a task's dates, and
+the note's title. A block whose words are nothing but tags and fields (a
 `#chapter [status:: unread]` marker line) shows its note's title as the words.
 When the rows carry a state field, the head counts them at each step and draws
-the done and the active shares as a bar. A row's checkbox and field chips are
-live: a click on a task's checkbox flips it done (⌥ for in progress), a click on a
-chip opens the same value menu as in the editor, and the pick is written to the
-block's own note — the only writes a query block makes, each one a click.
+the done and the active shares as a bar.
 
-**Fallback**: **an ordinary code block** showing the query as written. That is the
-intent — results are derived data and are never written to disk, so what an outside
-tool sees is exactly what is on disk.
+In a note table (`from: notes`), each matched note is one row whose first column
+opens the note and whose remaining columns display its frontmatter scalars,
+multi-value YAML lists (as chips), state fields (with step glyphs), dates and
+source URLs. Toolbar buttons rewrite `group:`, `sort:` and `columns:` back into
+the fence in place; clicking a cell edits that note's frontmatter directly;
+`+ New entry` creates a Markdown note in the table's folder with the query's
+active filters and declared defaults pre-filled; every write comes from an
+explicit user action.
+
+**Fallback**: **an ordinary code block** showing the query as written, while
+every row remains an ordinary Markdown file with standard YAML frontmatter.
+Results are derived data and are never written to disk, so what an outside tool
+sees is exactly what is on disk.
 
 ## Runnable code blocks
 

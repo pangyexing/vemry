@@ -1248,6 +1248,29 @@
       }
     },
   });
+  registerCommand({
+    id: "insert-note-table", group: "note", ...needsNote,
+    run: () => {
+      if (!vault.canInsertIntoVisibleNote) return;
+      const fence =
+        "\n```vemry-query\nfrom: notes\nfolder: references\nview: table\ncolumns: authors, year, topics, takeaway, status\ngroup: topics\n```\n";
+      vault.insertAtCursor?.(fence);
+    },
+  });
+  registerCommand({
+    id: "catalog-sources", group: "research", ...needsVault,
+    run: () => {
+      if (!vault.root) return;
+      agent.draft = "/catalog-sources ";
+      if (!agent.windowOpen) {
+        vault.rightOpen = true;
+        vault.rightTab = "agent";
+        queueMicrotask(() => agent.composer?.summon({ hint: false }));
+      } else {
+        void agent.openWindow(vault.currentPath, null).catch((e) => toast.push(String(e), "error"));
+      }
+    },
+  });
   // A reference library in and out as BibTeX (vemry-core's bibtex.rs): both dialogs are
   // Rust's, so neither command hands a path across the bridge
   registerCommand({

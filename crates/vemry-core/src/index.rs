@@ -2,7 +2,7 @@
 //! backlinks), name-resolution table and tag table. Every projection — UI
 //! views, scripts, agent tools — reads from here.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::time::UNIX_EPOCH;
 
@@ -80,40 +80,50 @@ pub struct FieldStat {
     pub values: Vec<String>,
 }
 
+/// One frontmatter field of a note as the index holds it: a scalar carries one
+/// value (`list == false`), a YAML sequence carries its scalar items (`list == true`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NoteField {
+    pub key: String,
+    pub values: Vec<String>,
+    pub list: bool,
+}
+
 pub(crate) struct NoteEntry {
     pub(crate) summary: NoteSummary,
     pub(crate) blocks: Vec<Block>,
     pub(crate) edges: Vec<LinkEdge>,
-    /// Frontmatter scalars (plus `created`) as note-level fields: the
-    /// fallback a field filter consults when a block has no field of that key.
-    pub(crate) fm_fields: Vec<(String, String)>,
+    /// Frontmatter scalars and scalar lists (plus `created`) as note-level fields:
+    /// queried by note tables and consulted as a fallback when a block lacks a key.
+    pub(crate) fm_fields: Vec<NoteField>,
 }
 
-/// Flatten frontmatter into (key, value) strings: scalars as written,
-/// scalar sequences joined with ", "; mappings and nulls are skipped.
-/// `title`/`tags`/`aliases`/`private`/`vemry` are metadata, not fields.
-fn frontmatter_fields(note: &Note) -> Vec<(String, String)> {
+/// Extract frontmatter fields, preserving scalar lists as multi-value fields so
+/// note tables render multi-tag columns and group by each item individually.
+/// Mappings, empty sequences and nulls are skipped. `title`/`tags`/`aliases`/
+/// `private`/`vemry` are metadata, not fields.
+fn frontmatter_fields(note: &Note) -> Vec<NoteField> {
     use crate::note::yaml_text as scalar;
     let mut out = Vec::new();
     if let Some(c) = &note.frontmatter.created {
-        out.push(("created".to_string(), c.clone()));
+        out.push(NoteField { key: "created".to_string(), values: vec![c.clone()], list: false });
     }
     for (k, v) in &note.frontmatter.extra {
         let Some(key) = k.as_str() else { continue };
-        let value = match v {
+        match v {
             serde_yaml::Value::Sequence(items) => {
                 let parts: Vec<String> = items.iter().filter_map(scalar).collect();
                 if parts.is_empty() {
                     continue;
                 }
-                parts.join(", ")
+                out.push(NoteField { key: key.to_string(), values: parts, list: true });
             }
-            other => match scalar(other) {
-                Some(s) => s,
-                None => continue,
-            },
-        };
-        out.push((key.to_string(), value));
+            other => {
+                if let Some(s) = scalar(other) {
+                    out.push(NoteField { key: key.to_string(), values: vec![s], list: false });
+                }
+            }
+        }
     }
     out
 }
@@ -428,8 +438,10 @@ impl BlockIndex {
                     bump(&f.key, &f.value);
                 }
             }
-            for (k, v) in &e.fm_fields {
-                bump(k, v);
+            for f in &e.fm_fields {
+                for v in &f.values {
+                    bump(&f.key, v);
+                }
             }
         }
         let mut out: Vec<FieldStat> = acc
@@ -474,7 +486,7 @@ impl BlockIndex {
         self.notes.get(id)
     }
 
-    /// Values of a note-level field (frontmatter scalar or `created`), key
+    /// Values of a note-level field (frontmatter scalar/list or `created`), key
     /// compared case-insensitively.
     #[cfg(test)]
     pub fn frontmatter_field<'a>(&'a self, id: &NoteId, key: &str) -> impl Iterator<Item = &'a str> + 'a {
@@ -483,8 +495,8 @@ impl BlockIndex {
             .get(id)
             .into_iter()
             .flat_map(|e| e.fm_fields.iter())
-            .filter(move |(k, _)| fold(k) == key)
-            .map(|(_, v)| v.as_str())
+            .filter(move |f| fold(&f.key) == key)
+            .flat_map(|f| f.values.iter().map(String::as_str))
     }
 
     pub fn mtime_of(&self, id: &NoteId) -> Option<u64> {

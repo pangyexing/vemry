@@ -6,7 +6,7 @@ use chrono::NaiveDate;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::block::{Block, BlockKind, TaskState};
-use crate::index::BlockIndex;
+use crate::index::{BlockIndex, NoteField};
 use crate::note::NoteId;
 use crate::parser::is_field_key;
 use crate::search::fold;
@@ -191,6 +191,31 @@ pub(crate) fn field_matches(value: &str, op: FieldOp, wanted: Option<&str>) -> b
     }
 }
 
+/// Does `id` sit inside `folder` (vault-relative prefix, nested subfolders included)?
+/// An empty folder or `.` matches every note.
+pub(crate) fn in_folder(id: &NoteId, folder: &str) -> bool {
+    let f = folder.replace('\\', "/");
+    let f = f.trim().trim_matches('/');
+    if f.is_empty() || f == "." {
+        return true;
+    }
+    id.as_str().starts_with(f) && id.as_str().as_bytes().get(f.len()) == Some(&b'/')
+}
+
+/// Does a list of values for one field key satisfy a filter?
+/// For `Ne`, none of the values may equal `wanted`; for every other operator,
+/// at least one value must satisfy it. An absent key (`values.is_empty()`) never matches.
+fn values_match(values: &[&str], f: &FieldFilter) -> bool {
+    if values.is_empty() {
+        return false;
+    }
+    if f.op == FieldOp::Ne {
+        values.iter().all(|v| field_matches(v, FieldOp::Ne, f.value.as_deref()))
+    } else {
+        values.iter().any(|v| field_matches(v, f.op, f.value.as_deref()))
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct BlockQuery {
     #[serde(default)]
@@ -198,6 +223,9 @@ pub struct BlockQuery {
     /// Restrict to one note (vault-relative path).
     #[serde(default)]
     pub note: Option<String>,
+    /// Restrict to notes under a folder prefix (vault-relative).
+    #[serde(default)]
+    pub folder: Option<String>,
     #[serde(default)]
     pub tag: Option<String>,
     /// Case-insensitive substring match on block content.
@@ -221,6 +249,38 @@ pub struct BlockHit {
     pub block: Block,
 }
 
+/// Note-level query: one row per matching note, reading frontmatter fields (both
+/// scalars and multi-value lists) from the same index every other projection uses.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct NoteQuery {
+    /// Vault-relative folder prefix (e.g. `references`). Empty / omitted = whole vault.
+    #[serde(default)]
+    pub folder: Option<String>,
+    /// Tag filter (matches frontmatter `tags` and inline `#tags`).
+    #[serde(default)]
+    pub tag: Option<String>,
+    /// Case-insensitive substring match on note title, path, tags, or frontmatter values.
+    #[serde(default)]
+    pub text: Option<String>,
+    /// Frontmatter field conditions, all of which must hold (`parse_field_filter` grammar).
+    #[serde(default, deserialize_with = "field_filters_flexible", skip_serializing_if = "Vec::is_empty")]
+    pub field: Vec<FieldFilter>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct NoteHit {
+    pub id: NoteId,
+    pub title: String,
+    pub folder: String,
+    pub tags: Vec<String>,
+    pub created: Option<String>,
+    pub source: Option<String>,
+    pub mtime_ms: u64,
+    pub fields: Vec<NoteField>,
+}
+
 impl BlockIndex {
     pub fn query(&self, q: &BlockQuery) -> Vec<BlockHit> {
         let limit = q.limit.unwrap_or(200);
@@ -238,6 +298,11 @@ impl BlockIndex {
             None => Box::new(self.entries()),
         };
         'outer: for (id, entry) in entries {
+            if let Some(folder) = &q.folder {
+                if !in_folder(id, folder) {
+                    continue;
+                }
+            }
             let summary = &entry.summary;
             for block in &entry.blocks {
                 if let Some(kf) = &q.kind {
@@ -268,15 +333,22 @@ impl BlockIndex {
                     }
                 }
                 if !fields.iter().all(|(key, f)| {
-                    let mut own = block.fields.iter().filter(|x| fold(&x.key) == *key).map(|x| x.value.as_str()).peekable();
-                    if own.peek().is_some() {
-                        own.any(|v| field_matches(v, f.op, f.value.as_deref()))
+                    let own: Vec<&str> = block
+                        .fields
+                        .iter()
+                        .filter(|x| fold(&x.key) == *key)
+                        .map(|x| x.value.as_str())
+                        .collect();
+                    if !own.is_empty() {
+                        values_match(&own, f)
                     } else {
-                        entry
+                        let fm: Vec<&str> = entry
                             .fm_fields
                             .iter()
-                            .filter(|(k, _)| fold(k) == *key)
-                            .any(|(_, v)| field_matches(v, f.op, f.value.as_deref()))
+                            .filter(|x| fold(&x.key) == *key)
+                            .flat_map(|x| x.values.iter().map(String::as_str))
+                            .collect();
+                        values_match(&fm, f)
                     }
                 }) {
                     continue;
@@ -292,6 +364,78 @@ impl BlockIndex {
             }
         }
         hits.sort_by(|a, b| a.note.cmp(&b.note).then(a.block.span.start.cmp(&b.block.span.start)));
+        hits
+    }
+
+    /// Query notes as rows (by folder, tag, text, and frontmatter field filters).
+    /// Returned in deterministic `NoteId` order.
+    pub fn query_notes(&self, q: &NoteQuery) -> Vec<NoteHit> {
+        let limit = q.limit.unwrap_or(200);
+        let tag_filter = q.tag.as_deref().map(|t| t.trim_start_matches('#')).filter(|t| !t.is_empty());
+        let text_lower = q.text.as_ref().map(|t| fold(t)).filter(|t| !t.is_empty());
+        let fields: Vec<(String, &FieldFilter)> = q.field.iter().map(|f| (fold(&f.key), f)).collect();
+        let mut hits = Vec::new();
+
+        for (id, entry) in self.entries() {
+            if let Some(folder) = &q.folder {
+                if !in_folder(id, folder) {
+                    continue;
+                }
+            }
+            let summary = &entry.summary;
+            if let Some(tag) = tag_filter {
+                if !summary.tags.iter().any(|t| t == tag) {
+                    continue;
+                }
+            }
+            if let Some(tl) = &text_lower {
+                let matched = fold(&summary.title).contains(tl.as_str())
+                    || fold(id.as_str()).contains(tl.as_str())
+                    || summary.tags.iter().any(|t| fold(t).contains(tl.as_str()))
+                    || entry.fm_fields.iter().any(|f| f.values.iter().any(|v| fold(v).contains(tl.as_str())));
+                if !matched {
+                    continue;
+                }
+            }
+            if !fields.iter().all(|(key, f)| {
+                if key == "tags" {
+                    let vals: Vec<&str> = summary.tags.iter().map(String::as_str).collect();
+                    values_match(&vals, f)
+                } else if key == "title" {
+                    values_match(&[summary.title.as_str()], f)
+                } else if key == "folder" {
+                    let folder = id.folder();
+                    if folder.is_empty() {
+                        false
+                    } else {
+                        values_match(&[folder], f)
+                    }
+                } else {
+                    let fm: Vec<&str> = entry
+                        .fm_fields
+                        .iter()
+                        .filter(|x| fold(&x.key) == *key)
+                        .flat_map(|x| x.values.iter().map(String::as_str))
+                        .collect();
+                    values_match(&fm, f)
+                }
+            }) {
+                continue;
+            }
+            hits.push(NoteHit {
+                id: id.clone(),
+                title: summary.title.clone(),
+                folder: id.folder().to_string(),
+                tags: summary.tags.clone(),
+                created: summary.created.clone(),
+                source: summary.source.clone(),
+                mtime_ms: summary.mtime_ms,
+                fields: entry.fm_fields.clone(),
+            });
+            if hits.len() >= limit {
+                break;
+            }
+        }
         hits
     }
 }
@@ -342,5 +486,81 @@ mod tests {
         assert!(field_matches("x", FieldOp::Ne, Some("y")));
         assert!(field_matches("anything", FieldOp::Has, None));
         assert!(!field_matches("x", FieldOp::Eq, None));
+    }
+
+    #[test]
+    fn query_notes_filters_folder_lists_tags_and_text() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("references/sub")).unwrap();
+        std::fs::create_dir_all(root.join("references-old")).unwrap();
+        std::fs::write(
+            root.join("references/vaswani.md"),
+            "---\ntitle: Attention Is All You Need\nauthors: Vaswani et al.\nyear: 2017\ntopics:\n  - transformers\n  - sequence\nstatus: reading\ntags: [paper]\n---\n\nNotes here.\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("references/sub/hochreiter.md"),
+            "---\ntitle: Long Short-Term Memory\nauthors: Hochreiter & Schmidhuber\nyear: 1997\ntopics: [sequence, memory]\nstatus: done\n---\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("references-old/ignore.md"),
+            "---\ntitle: Should Not Match Folder Prefix\nstatus: reading\n---\n",
+        )
+        .unwrap();
+        let vault = crate::Vault::open(root).unwrap();
+        let idx = vault.index();
+
+        // Folder prefix matches nested subfolders, not sibling folders sharing a string prefix
+        let refs = idx.query_notes(&NoteQuery { folder: Some("references".into()), ..Default::default() });
+        assert_eq!(refs.len(), 2);
+        let vaswani = refs.iter().find(|n| n.id.as_str() == "references/vaswani.md").unwrap();
+        let topics = vaswani.fields.iter().find(|f| f.key == "topics").unwrap();
+        assert!(topics.list);
+        assert_eq!(topics.values, vec!["transformers", "sequence"]);
+
+        // Multi-value list filtering: Eq matches any member, Ne excludes any note containing the member
+        let seq = idx.query_notes(&NoteQuery {
+            folder: Some("references".into()),
+            field: vec![parse_field_filter("topics = sequence").unwrap()],
+            ..Default::default()
+        });
+        assert_eq!(seq.len(), 2);
+        let not_mem = idx.query_notes(&NoteQuery {
+            folder: Some("references".into()),
+            field: vec![parse_field_filter("topics != memory").unwrap()],
+            ..Default::default()
+        });
+        assert_eq!(not_mem.len(), 1);
+        assert_eq!(not_mem[0].id.as_str(), "references/vaswani.md");
+
+        // Numeric range & text search across title and frontmatter
+        let recent = idx.query_notes(&NoteQuery {
+            folder: Some("references".into()),
+            field: vec![parse_field_filter("year > 2000").unwrap()],
+            ..Default::default()
+        });
+        assert_eq!(recent.len(), 1);
+        assert_eq!(recent[0].title, "Attention Is All You Need");
+
+        let by_author = idx.query_notes(&NoteQuery {
+            folder: Some("references".into()),
+            text: Some("hochreiter".into()),
+            ..Default::default()
+        });
+        assert_eq!(by_author.len(), 1);
+
+        // field_stats counts list items individually rather than as a joined string
+        let stats = idx.field_stats(|_| false, 10);
+        let topic_stat = stats.iter().find(|s| s.key == "topics").unwrap();
+        assert_eq!(topic_stat.values[0], "sequence");
+        assert!(topic_stat.values.contains(&"transformers".to_string()));
+        assert!(topic_stat.values.contains(&"memory".to_string()));
+
+        // BlockQuery also honours folder scoping
+        let blocks = idx.query(&BlockQuery { folder: Some("references".into()), text: Some("Notes".into()), ..Default::default() });
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0].note.as_str(), "references/vaswani.md");
     }
 }

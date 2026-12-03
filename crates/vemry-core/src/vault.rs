@@ -1102,6 +1102,18 @@ impl Vault {
 
     /// Create an empty note with a unique, sanitized filename.
     pub fn create_note(&mut self, title: &str, folder: Option<&str>) -> Result<NoteId> {
+        self.create_note_with_frontmatter(title, folder, &[], None)
+    }
+
+    /// Create a note with optional YAML frontmatter entries and body text.
+    /// Uses `set_frontmatter_key` so escaping and key rules stay in one place.
+    pub fn create_note_with_frontmatter(
+        &mut self,
+        title: &str,
+        folder: Option<&str>,
+        fields: &[(String, crate::parser::FrontmatterValue)],
+        body: Option<&str>,
+    ) -> Result<NoteId> {
         let safe = sanitize_filename(title);
         let folder = folder.unwrap_or("").trim_matches('/');
         let mut candidate = if folder.is_empty() { format!("{safe}.md") } else { format!("{folder}/{safe}.md") };
@@ -1111,7 +1123,18 @@ impl Vault {
             n += 1;
         }
         let id = NoteId::new(&candidate);
-        self.write_note(&id, "")?;
+        let mut content = body.unwrap_or("").to_string();
+        if !fields.is_empty() {
+            if !content.is_empty() && !content.starts_with('\n') {
+                content.insert(0, '\n');
+            }
+            for (key, value) in fields {
+                if let Some(next) = crate::parser::set_frontmatter_key(&content, key, Some(value)) {
+                    content = next;
+                }
+            }
+        }
+        self.write_note(&id, &content)?;
         Ok(id)
     }
 
@@ -1323,6 +1346,19 @@ impl Vault {
         let before = hits.len();
         hits.retain(|h| !self.is_private(&h.note) && !matches!(h.block.kind, BlockKind::Private));
         let filtered = before - hits.len();
+        (hits, filtered)
+    }
+
+    /// `query_notes()` as the agent may see it: private notes are dropped before
+    /// `limit` is applied so a private note neither appears nor shrinks the page.
+    pub fn query_notes_for_agent(&self, q: &crate::query::NoteQuery) -> (Vec<crate::query::NoteHit>, usize) {
+        let limit = q.limit.unwrap_or(200);
+        let unbounded = crate::query::NoteQuery { limit: Some(usize::MAX), ..q.clone() };
+        let mut hits = self.index.query_notes(&unbounded);
+        let before = hits.len();
+        hits.retain(|h| !self.is_private(&h.id));
+        let filtered = before - hits.len();
+        hits.truncate(limit);
         (hits, filtered)
     }
 

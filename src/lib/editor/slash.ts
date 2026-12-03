@@ -43,6 +43,7 @@ type SlashId =
   | "code"
   | "js"
   | "query"
+  | "notetable"
   | "table"
   | "hr"
   | "date"
@@ -79,6 +80,13 @@ const ITEMS: SlashItem[] = [
   { id: "code", kind: "block", section: "blocks", text: "```\n\n```", caret: 4, turn: "code" },
   { id: "js", kind: "block", section: "blocks", text: "```js\n\n```", caret: 6 },
   { id: "query", kind: "block", section: "blocks", text: "```vemry-query\nkind: task\n```", caret: 25 },
+  {
+    id: "notetable",
+    kind: "block",
+    section: "blocks",
+    text: "```vemry-query\nfrom: notes\nfolder: references\nview: table\ncolumns: authors, year, topics, takeaway, status\ngroup: topics\n```",
+    caret: 45,
+  },
   { id: "table", kind: "block", section: "blocks", text: tableTemplate(3, 3), caret: 2 },
   { id: "hr", kind: "block", section: "blocks", text: "---" },
   { id: "date", kind: "inline", section: "refs", text: () => localDate() },

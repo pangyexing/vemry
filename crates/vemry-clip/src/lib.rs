@@ -862,21 +862,22 @@ pub fn compose_clip_note(page: &ExtractedPage, meta: &ClipMeta, source_label: &s
     }
     fm.extra
         .insert("clipped".into(), meta.clipped_at.to_rfc3339_opts(SecondsFormat::Secs, false).into());
+    let byline = page
+        .byline
+        .as_deref()
+        .map(|b| b.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|b| !b.is_empty());
+    if let Some(author) = &byline {
+        fm.extra.insert("authors".into(), author.clone().into());
+    }
     if page.fallback {
         fm.extra.insert("extraction".into(), "fallback".into());
     }
 
     let yaml = fm.to_yaml().unwrap_or_default();
     let mut out = format!("---\n{yaml}---\n\n> {source_label}: <{}>", meta.url);
-    if let Some(byline) = &page.byline {
-        // The byline is page content extracted by Readability: an embedded
-        // newline would break out of the source line and become a phantom block
-        // (or even a phantom #tag) in the note body, so squash it onto one line
-        // before splicing
-        let one_line = byline.split_whitespace().collect::<Vec<_>>().join(" ");
-        if !one_line.is_empty() {
-            out.push_str(&format!(" · {one_line}"));
-        }
+    if let Some(one_line) = &byline {
+        out.push_str(&format!(" · {one_line}"));
     }
     out.push_str("\n\n");
     out.push_str(&page.markdown);

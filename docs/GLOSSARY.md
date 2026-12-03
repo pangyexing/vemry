@@ -28,6 +28,7 @@ vous, tú). A concept word is decided here, never by the translator.
 | 档（状态字段的一个取值） | step | ステップ | 단계 | étape | Stufe | paso | stage, phase, level |
 | 标签片（字段、标签、日期在行上的小胶囊） | chip | チップ | 칩 | pastille | Chip | chip | badge, pill, tag (taken by #tag), capsule |
 | 投影视图 | projection | 投影ビュー | 투영 뷰 | projection | Projektion | proyección | dashboard, module, widget |
+| 笔记表格 | note table | ノートテーブル | 노트 표 | tableau de notes | Notiztabelle | tabla de notas | database, spreadsheet |
 | 断言 | claim | 主張 | 주장 | affirmation | These | afirmación | assertion, statement |
 | 证据 | evidence | 根拠 | 근거 | preuve | Beleg | evidencia | citation, source |
 | 假设 | hypothesis | 仮説 | 가설 | hypothèse | Hypothese | hipótesis | assumption, bet, guess (a hypothesis carries a metric and a review date; a statement backed by sources is a claim) |

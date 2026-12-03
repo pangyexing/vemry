@@ -1707,6 +1707,328 @@ button:focus-visible,
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
 }
+/* Note table projection (`from: notes` in a vemry-query fence): aligned multi-column
+   table inside a horizontal scroll wrapper, collapsible group rows, inline cell
+   editing affordances, and a compact zero-code toolbar. */
+.cm-notetable-wrap {
+  padding: 8px 0 4px;
+  gap: 0;
+}
+.cm-notetable-head {
+  padding: 0 10px 6px;
+  margin-bottom: 0;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cm-notetable-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cm-notetable-folder {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--bg-active);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+.cm-notetable-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-left: auto;
+  font-family: var(--font-ui);
+}
+.cm-notetable-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--fg-muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  cursor: pointer;
+}
+.cm-notetable-btn:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+.cm-notetable-btn-active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.cm-notetable-btn-ai {
+  color: var(--accent);
+}
+.cm-notetable-btn-ai svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+.cm-notetable-btn-accent {
+  color: var(--accent);
+  font-weight: 500;
+}
+.cm-notetable-btn-icon {
+  font-family: var(--font-mono);
+  padding: 2px 5px;
+}
+.cm-notetable-scroll {
+  overflow-x: auto;
+  border-top: 1px solid var(--border);
+}
+.cm-notetable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1em;
+  line-height: 1.45;
+  text-align: left;
+}
+.cm-notetable-th {
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+  font-weight: 500;
+  color: var(--fg-muted);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.cm-notetable-th-title {
+  min-width: 128px;
+}
+.cm-notetable-th-add {
+  width: 26px;
+  text-align: center;
+}
+.cm-notetable-th-btn {
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.cm-notetable-th-btn:hover {
+  color: var(--fg);
+  background: var(--bg-hover);
+}
+.cm-notetable-addcol {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+.cm-notetable-addcol:hover {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+.cm-notetable-row td {
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.cm-notetable-row:hover td {
+  background: var(--bg-hover);
+}
+.cm-notetable-title-cell {
+  padding: 6px 8px;
+  min-width: 128px;
+  max-width: 210px;
+}
+.cm-notetable-title {
+  text-align: left;
+  color: var(--fg);
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+  display: inline;
+  overflow-wrap: break-word;
+}
+.cm-notetable-title:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.cm-notetable-sub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  margin-top: 1px;
+}
+.cm-notetable-cell {
+  padding: 5px 8px;
+  min-width: 82px;
+  max-width: 220px;
+}
+.cm-notetable-cell-compact {
+  min-width: 48px;
+  white-space: nowrap;
+  width: 1%;
+}
+.cm-notetable-cell-state {
+  min-width: auto;
+  white-space: nowrap;
+  width: 1%;
+}
+.cm-notetable-cell-wide {
+  min-width: 110px;
+  max-width: 240px;
+}
+.cm-notetable-editable {
+  cursor: pointer;
+}
+.cm-notetable-editable:hover {
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.cm-notetable-tail {
+  width: 26px;
+  padding: 0;
+}
+.cm-notetable-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.cm-notetable-tag {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cm-notetable .vchip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.cm-notetable-val {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  color: var(--fg);
+}
+.cm-notetable-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: var(--fs-xs);
+  word-break: break-all;
+}
+.cm-notetable-link:hover {
+  text-decoration: underline;
+}
+.cm-notetable-empty-cell {
+  color: var(--fg-muted);
+  opacity: 0;
+  font-size: var(--fs-xs);
+  transition: opacity 0.1s ease;
+}
+.cm-notetable-row:hover .cm-notetable-empty-cell,
+.cm-notetable-editable:hover .cm-notetable-empty-cell {
+  opacity: 0.7;
+}
+.cm-notetable-group-row td {
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+.cm-notetable-group-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  gap: 8px;
+}
+.cm-notetable-group-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--fg);
+  cursor: pointer;
+  padding: 1px 2px;
+}
+.cm-notetable-group-empty .cm-notetable-group-toggle {
+  color: var(--fg-muted);
+  font-weight: 500;
+}
+.cm-notetable-chev {
+  color: var(--fg-muted);
+  font-size: 0.85em;
+  width: 12px;
+  text-align: center;
+}
+.cm-notetable-group-glyph {
+  width: 14px;
+  height: 14px;
+  display: inline-flex;
+}
+.cm-notetable-group-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+.cm-notetable-group-add {
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  opacity: 0;
+}
+.cm-notetable-group-bar:hover .cm-notetable-group-add,
+.cm-notetable-group-add:focus-visible {
+  opacity: 1;
+}
+.cm-notetable-group-add:hover {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+.cm-notetable-empty-row {
+  padding: 10px 12px;
+}
+.cm-notetable-foot {
+  padding: 4px 8px 2px;
+}
+.cm-notetable-new {
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: var(--fs-xs);
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+.cm-notetable-new:hover {
+  background: var(--bg-hover);
+  color: var(--accent);
+}
+.cm-notetable-create {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 2px;
+}
+.cm-notetable-create-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: var(--fs-sm);
+}
+.cm-notetable-create-input:focus {
+  outline: none;
+}
 /* The chip family of chips.ts: a field (`key: value`), a state (the glyph, the value, the
    step's tone), a tag (the hash faded), a date (the icon). Query rows build these; the
    editor's and the board's chips are the same shapes under their own class names */

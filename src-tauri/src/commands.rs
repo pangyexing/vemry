@@ -393,7 +393,7 @@ impl VaultTemplate {
         match self {
             Self::Blank => &[],
             Self::Study => &["chapter.md", "card.md"],
-            Self::Research => &["question.md", "hypothesis.md"],
+            Self::Research => &["question.md", "hypothesis.md", "source.md"],
             Self::Product => &["requirement.md", "decision.md", "question.md", "hypothesis.md"],
             // a trade is a decision with its reason, what would prove it wrong a hypothesis
             Self::Invest => &["decision.md", "hypothesis.md", "question.md"],
@@ -609,6 +609,54 @@ pub fn note_create(
     Ok(id.to_string())
 }
 
+/// Create a note with initial frontmatter fields and body (used when adding a new
+/// row straight from an embedded note table).
+#[tauri::command]
+pub fn note_create_entry(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    title: String,
+    folder: Option<String>,
+    fields: Vec<(String, vemry_core::FrontmatterValue)>,
+    body: Option<String>,
+) -> Result<String, String> {
+    let id = with_vault_mut(&state, |v| {
+        v.create_note_with_frontmatter(&title, folder.as_deref(), &fields, body.as_deref())
+            .map_err(crate::i18n::err)
+    })?;
+    broadcast(&app, &VaultEvent::NoteAdded { id: id.clone() });
+    Ok(id.to_string())
+}
+
+/// Set, replace or remove (`None`) one top-level frontmatter key on a note (used
+/// by inline cell editors in embedded note tables). Refuses `private` and `vemry`.
+#[tauri::command]
+pub fn note_set_frontmatter(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+    key: String,
+    value: Option<vemry_core::FrontmatterValue>,
+) -> Result<(), String> {
+    let lang = crate::i18n::resolve(settings::load(&app).language);
+    let event = with_vault_mut(&state, |v| {
+        let id = v.note_id(&path).map_err(crate::i18n::err)?;
+        let raw = v.read_note(&id).map_err(crate::i18n::err)?;
+        let next = vemry_core::set_frontmatter_key(&raw, &key, value.as_ref())
+            .ok_or_else(|| crate::i18n::t(lang, "ipc.frontmatterKeyInvalid"))?;
+        if next == raw {
+            return Ok(None);
+        }
+        v.write_note_as(&id, &next, vemry_core::Writer::Editor)
+            .map(Some)
+            .map_err(crate::i18n::err)
+    })?;
+    if let Some(event) = event {
+        broadcast(&app, &event);
+    }
+    Ok(())
+}
+
 /// Located insertion (shared by clipping and quick memos): a matching section lands
 /// at the end of that section, a missing or unspecified one at the end of the file
 /// (with blank lines normalised). Returns where it actually landed, which is how
@@ -740,6 +788,11 @@ pub fn links_get(state: State<'_, AppState>, path: String) -> Result<NoteLinks, 
 #[tauri::command]
 pub fn query_blocks(state: State<'_, AppState>, query: BlockQuery) -> Result<Vec<BlockHit>, String> {
     with_vault(&state, |v| Ok(v.index().query(&query)))
+}
+
+#[tauri::command]
+pub fn query_notes(state: State<'_, AppState>, query: vemry_core::NoteQuery) -> Result<Vec<vemry_core::NoteHit>, String> {
+    with_vault(&state, |v| Ok(v.index().query_notes(&query)))
 }
 
 /// What is waiting today in the open vault (`Vault::waiting`): the cards due, the

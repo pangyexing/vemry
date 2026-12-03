@@ -72,6 +72,10 @@ export async function startProbe(where: "main" | "agent") {
     const m = await import("./table");
     await m.runMain();
   }
+  if (names.includes("notetable") && where === "main") {
+    const m = await import("./notetable");
+    await m.runMain();
+  }
   if (names.includes("filetree") && where === "main") {
     const m = await import("./filetree");
     await m.runMain();

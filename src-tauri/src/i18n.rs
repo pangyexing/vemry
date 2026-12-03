@@ -295,6 +295,7 @@ mod tests {
         "ipc.typeNameEmpty",
         "ipc.typeNotFound",
         "ipc.typeFrontmatterBroken",
+        "ipc.frontmatterKeyInvalid",
         "ipc.memoryExists",
         "ipc.skillNotFound",
         "ipc.skillNameEmpty",

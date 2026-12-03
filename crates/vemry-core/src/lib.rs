@@ -42,7 +42,7 @@ pub use blockid::{plan_block_id, BlockIdInsert, BlockIdPlan, BlockSelector, Plan
 pub use event::VaultEvent;
 pub use format::{format_fragment, format_markdown, FormatOptions};
 pub use history::{Snapshot, Writer};
-pub use index::{BlockIndex, GraphData, GraphEdge, GraphNode, NoteSummary, ResolvedLink, FieldStat};
+pub use index::{BlockIndex, FieldStat, GraphData, GraphEdge, GraphNode, NoteField, NoteSummary, ResolvedLink};
 pub use note::{Frontmatter, Note, NoteId, VemryMeta};
 pub use privacy::{
     apply_redacted_edit, blank_private_blocks, has_private_blocks, private_blocks_preserved, private_spans,
@@ -54,7 +54,10 @@ pub use provenance::{
 };
 pub use relink::{Relink, Relinked};
 pub use restructure::{block_diff, BlockDiff, OutlineSection};
-pub use query::{parse_field_filter, BlockHit, BlockKindFilter, BlockQuery, FieldFilter, FieldFilterError, FieldOp};
+pub use query::{
+    parse_field_filter, BlockHit, BlockKindFilter, BlockQuery, FieldFilter, FieldFilterError, FieldOp, NoteHit,
+    NoteQuery,
+};
 pub use parser::{set_frontmatter_disabled, set_frontmatter_key, FrontmatterValue};
 pub use search::{InMemorySearch, SearchHit, SearchProvider};
 pub use segment::{segment_markdown, segment_pages, SegKind, Segment, Segmented};

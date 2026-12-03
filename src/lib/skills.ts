@@ -14,7 +14,7 @@ import type { SkillEntry } from "$lib/api";
 type Scene = "study" | "research" | "daily" | "product" | "tidy" | "invest" | "drama";
 const SKILL_GROUPS: Record<Scene, string[]> = {
   study: ["study", "tutor"],
-  research: ["research", "compare", "claims", "hypothesis"],
+  research: ["research", "catalog-sources", "compare", "claims", "hypothesis"],
   tidy: ["tidy-note", "tidy", "tidy-inbox"],
   daily: ["daily-start", "daily-close", "weekly-report", "meeting-actions"],
   product: ["prd", "feedback-triage", "decision-log", "iteration-plan", "brief", "retro"],

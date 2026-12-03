@@ -36,6 +36,7 @@ use vemry_core::Vault;
 /// `read_file` (attachments, which bring a PDF extraction cache with them).
 const TOOLS: &[&str] = &[
     "list_notes",
+    "query_notes",
     "search_notes",
     "read_note",
     "read_block",

@@ -18,6 +18,7 @@ const TYPE_FILES: &[(&str, &str)] = &[
     ("decision.md", include_str!("../../examples/demo-vault/.vemry/types/decision.md")),
     ("question.md", include_str!("../../examples/demo-vault/.vemry/types/question.md")),
     ("hypothesis.md", include_str!("../../examples/demo-vault/.vemry/types/hypothesis.md")),
+    ("source.md", include_str!("../../examples/demo-vault/.vemry/types/source.md")),
     ("card.md", include_str!("../../examples/demo-vault/.vemry/types/card.md")),
 ];
 

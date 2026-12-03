@@ -58,11 +58,14 @@
   import { DATE_FIELDS, rescheduleLine, TASK_LINE_RE, type DateField, updateTask } from "$lib/views/tasks";
   import { commitTaskWrite } from "$lib/views/taskwrite";
   import { writeBlockField } from "$lib/views/fieldwrite";
-  import type { RowChipClick } from "$lib/editor/queryblock";
+  import type { AutoFillSpec, NoteCellClick, NoteTableCreateSpec, RowChipClick, TableMenuClick } from "$lib/editor/queryblock";
+  import type { QuerySourcePatch } from "$lib/views/queryrows";
   import TaskDateMenu from "./views/TaskDateMenu.svelte";
   import FieldValueMenu from "./FieldValueMenu.svelte";
+  import NoteFieldMenu from "./NoteFieldMenu.svelte";
+  import QueryTablePopover from "./QueryTablePopover.svelte";
   import { types } from "$lib/stores/types.svelte";
-  import type { FieldStat, LabParams, RevertPlan } from "$lib/api";
+  import type { FieldStat, FrontmatterValue, LabParams, NoteQuery, RevertPlan } from "$lib/api";
   import "katex/dist/katex.min.css";
 
   let container = $state<HTMLDivElement | null>(null);
@@ -93,17 +96,24 @@
     }
     return fieldStatsPending;
   }
-  /** The date menu raised by a chip: which line and key it edits. */
-  let fieldMenu = $state<{ x: number; y: number; pos: number; key: string; current?: string; field: DateField; keyboard?: boolean } | null>(null);
-  /** The value menu raised by any other chip: the candidates (the block types' declared
-   *  values first, then the vault's), whether the input is numeric, and the vocabulary
-   *  when the key is a state field. `pos` is the chip's line in this editor; a chip on a
-   *  query row carries its `hit` instead, and the pick is written to that block's note. */
+  /** The date menu raised by a chip or a note-table date cell. */
+  let fieldMenu = $state<{
+    x: number;
+    y: number;
+    pos: number;
+    notePath?: string;
+    key: string;
+    current?: string;
+    field: DateField;
+    keyboard?: boolean;
+  } | null>(null);
+  /** The value menu raised by any other chip or a note-table state cell. */
   let valueMenu = $state<{
     x: number;
     y: number;
     pos: number;
     hit?: BlockHit;
+    notePath?: string;
     key: string;
     current: string;
     values: string[];
@@ -111,6 +121,19 @@
     state: string[] | null;
     keyboard?: boolean;
   } | null>(null);
+  /** The frontmatter cell editor raised by a note-table multi-tag or text cell. */
+  let noteCellMenu = $state<{
+    x: number;
+    y: number;
+    notePath: string;
+    key: string;
+    values: string[];
+    multi: boolean;
+    suggestions: string[];
+    number: boolean;
+  } | null>(null);
+  /** The Group / Columns / + Add column popover raised from a note table toolbar. */
+  let tablePopover = $state.raw<TableMenuClick | null>(null);
   /** How many candidate values the menu lists at most. */
   const MENU_VALUES_MAX = 12;
 
@@ -156,16 +179,26 @@
   function requeryBlocks() {
     view?.dispatch({ effects: queryRefresh.of(-Date.now()) });
   }
+  async function writeNoteFrontmatter(notePath: string, key: string, value: FrontmatterValue | null) {
+    try {
+      if (notePath === vault.currentPath && vault.dirty) await flushAutosave();
+      await api.noteSetFrontmatter(notePath, key, value);
+    } catch (e) {
+      toast.push(String(e), "error");
+    }
+  }
   function applyFieldDate(date: string | null) {
     const m = fieldMenu;
     fieldMenu = null;
-    if (m) writeField(m, date);
+    if (!m) return;
+    if (m.notePath) void writeNoteFrontmatter(m.notePath, m.key, date);
+    else writeField(m, date);
   }
   /** A chip menu closed without a pick: a menu that had taken the keyboard gives the
    *  focus back to the editor at the line it was raised on, so typing goes on there. A
    *  menu raised from a query row edits another note and has no line here. */
-  function returnFocus(m: { keyboard?: boolean; pos: number; hit?: BlockHit } | null) {
-    if (m?.keyboard && !m.hit && view && !view.hasFocus) focusEditor(view, Math.min(m.pos, view.state.doc.length));
+  function returnFocus(m: { keyboard?: boolean; pos: number; hit?: BlockHit; notePath?: string } | null) {
+    if (m?.keyboard && !m.hit && !m.notePath && view && !view.hasFocus) focusEditor(view, Math.min(m.pos, view.state.doc.length));
   }
   function closeFieldMenu() {
     const m = fieldMenu;
@@ -181,8 +214,43 @@
     const m = valueMenu;
     valueMenu = null;
     if (!m) return;
-    if (m.hit) void writeRowField(m.hit, m.key, value);
+    if (m.notePath) void writeNoteFrontmatter(m.notePath, m.key, value);
+    else if (m.hit) void writeRowField(m.hit, m.key, value);
     else writeField(m, value);
+  }
+  function applyNoteCell(value: FrontmatterValue | null, keepOpen = false) {
+    const m = noteCellMenu;
+    if (!m) return;
+    if (!keepOpen) noteCellMenu = null;
+    void writeNoteFrontmatter(m.notePath, m.key, value);
+  }
+  function applyTablePopover(patch: QuerySourcePatch, keepOpen = false) {
+    const p = tablePopover;
+    if (!p) return;
+    if (!keepOpen) tablePopover = null;
+    p.apply(patch);
+  }
+  async function createNoteTableEntry(spec: NoteTableCreateSpec) {
+    try {
+      const body = `# ${spec.title}\n\n`;
+      const created = await api.noteCreateEntry(spec.title, spec.folder, spec.fields, body);
+      toast.push(t("vaultStore.created", { path: created }));
+      if (spec.openAfter) await vault.openNote(created);
+    } catch (e) {
+      toast.push(String(e), "error");
+    }
+  }
+  function launchAutoFillSources(spec: AutoFillSpec) {
+    const folder = spec.folder ? `${spec.folder.replace(/\/+$/, "")}/` : t("noteTable.wholeVault");
+    const cols = spec.columns.join(", ");
+    agent.draft = `/catalog-sources ${t("noteTable.autoFillDraft", { folder, columns: cols })}`;
+    if (!agent.windowOpen) {
+      vault.rightOpen = true;
+      vault.rightTab = "agent";
+      queueMicrotask(() => agent.composer?.summon({ hint: false }));
+    } else {
+      void agent.openWindow(vault.currentPath, null).catch((e) => toast.push(String(e), "error"));
+    }
   }
   let loadedFor = -1;
 
@@ -1297,9 +1365,11 @@
       queryHost: isNote
         ? {
             runQuery: (q: BlockQuery) => api.queryBlocks(q),
+            runNoteQuery: (q: NoteQuery) => api.queryNotes(q),
             // a row lands on its block (Agenda's jump), or on the note when the widget has no offset
             openNote: (target: string, byteStart?: number, content?: string) =>
               void (byteStart === undefined ? vault.openNote(target) : vault.openBlockAt(target, byteStart, content)),
+            openUrl: (url: string) => openMdLink(url, false),
             blockTypes: () => types.enabled,
             // a row's chip raises the same value menu as an editor chip; the pick goes to the row's note
             onRowChip: async (c: RowChipClick) => {
@@ -1307,6 +1377,47 @@
             },
             onRowState: (hit: BlockHit, state: TaskState) =>
               void commitTaskWrite(hit, t("task.act.state"), () => updateTask(hit, { state }), requeryBlocks),
+            onNoteCell: async (c: NoteCellClick) => {
+              const spec = declaredField(types.enabled, c.key);
+              const first = c.values[0] ?? "";
+              // State fields reuse FieldValueMenu (with scoped vocabulary, glyphs & "Advance to …")
+              if (c.stateVocab) {
+                const base = await valueMenuFor(c.key, first, c.at);
+                valueMenu = { ...base, state: c.stateVocab, values: [...new Set([...c.stateVocab, ...c.suggestions])], pos: 0, notePath: c.hit.id };
+                return;
+              }
+              // Date fields reuse TaskDateMenu
+              if (c.key in DATE_FIELDS || c.key.toLowerCase() === "created" || spec.kind === "date" || (first !== "" && !c.multi && fieldValueKind(first) === "date")) {
+                fieldMenu = {
+                  x: c.at.x,
+                  y: c.at.y,
+                  pos: 0,
+                  notePath: c.hit.id,
+                  key: c.key,
+                  current: first || undefined,
+                  field: (c.key in DATE_FIELDS ? c.key : "due") as DateField,
+                };
+                return;
+              }
+              const vaultSeen = (await currentFieldStats()).find((s) => s.key.toLowerCase() === c.key.toLowerCase())?.values ?? [];
+              const suggestions = [...new Set([...spec.values.map((v) => v.value), ...c.suggestions, ...vaultSeen])].slice(0, 20);
+              const number = !c.multi && (spec.kind === "number" || (first !== "" && fieldValueKind(first) === "number"));
+              noteCellMenu = {
+                x: c.at.x,
+                y: c.at.y,
+                notePath: c.hit.id,
+                key: c.key,
+                values: c.values,
+                multi: c.multi,
+                suggestions,
+                number,
+              };
+            },
+            onTableMenu: (click: TableMenuClick) => {
+              tablePopover = click;
+            },
+            onCreateNoteEntry: createNoteTableEntry,
+            onAutoFillSources: launchAutoFillSources,
           }
         : null,
       runHost: isNote ? { evalBlock: (code: string, params: LabParams | null) => api.scriptEvalBlock(code, path, params) } : null,
@@ -1494,6 +1605,31 @@
     steps={valueMenu.state}
     onpick={applyFieldValue}
     onclose={closeValueMenu}
+  />
+{/if}
+{#if noteCellMenu}
+  <NoteFieldMenu
+    x={noteCellMenu.x}
+    y={noteCellMenu.y}
+    key={noteCellMenu.key}
+    values={noteCellMenu.values}
+    multi={noteCellMenu.multi}
+    suggestions={noteCellMenu.suggestions}
+    number={noteCellMenu.number}
+    onsave={applyNoteCell}
+    onclose={() => (noteCellMenu = null)}
+  />
+{/if}
+{#if tablePopover}
+  <QueryTablePopover
+    x={tablePopover.at.x}
+    y={tablePopover.at.y}
+    kind={tablePopover.kind}
+    currentGroup={tablePopover.currentGroup}
+    columns={tablePopover.columns}
+    availableKeys={tablePopover.availableKeys}
+    onpatch={applyTablePopover}
+    onclose={() => (tablePopover = null)}
   />
 {/if}
 

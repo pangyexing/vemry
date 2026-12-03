@@ -279,26 +279,43 @@ limit: 20
 ```
 ````
 
-YAML 体，查询本身是**八个平铺标量**，全部可选（`field` 可重复），另加两个展示键：
+````markdown
+```vemry-query
+from: notes
+folder: references
+view: table
+columns: authors, year, topics, takeaway, status
+group: topics
+sort: year desc
+```
+````
+
+YAML 体，由平铺标量组成，全部可选（`field` 可重复），可查块（`from: blocks`，默认）或查笔记（`from: notes`），另加展示键：
 
 | 字段 | 取值 |
 |---|---|
-| `kind` | `paragraph` / `heading` / `list_item` / `task` / `claim` / `evidence` / `code_block` / `private`（最后一个只供查询块、视图与脚本使用：agent 永远看不到私密块） |
-| `note` | 一篇笔记的准确相对路径，如 `projects/Alpha.md` |
+| `from` | `blocks`（默认）/ `notes` —— 查询单个块，或按篇查询笔记及其 frontmatter 字段 |
+| `folder` | 相对知识库的目录前缀（如 `references`、`papers/sleep`，包含子目录） |
+| `view` | `list` / `table`（查块默认 `list`，查笔记默认 `table`） |
+| `columns` | 笔记表格展示的字段列表（`authors, year, topics, status` 或 `[authors, year]`）；省略时自动从命中笔记的 frontmatter 中挑出最常用的列 |
+| `kind` | `paragraph` / `heading` / `list_item` / `task` / `claim` / `evidence` / `code_block` / `private`（仅查块；`private` 只供查询块、视图与脚本使用，agent 永远看不到私密块） |
+| `note` | 一篇笔记的准确相对路径，如 `projects/Alpha.md`（仅查块） |
 | `tag` | 标签名（前导 `#` 会被去掉） |
-| `text` | 正文子串 |
-| `task_state` | `todo` / `doing` / `done` / `cancelled` |
-| `due_before` | `YYYY-MM-DD` 或 `today`（按本地时区求值） |
-| `field` | `key`（存在）/ `key = v` / `key != v` / `key < v` / `key > v` / `key ~ 文本`；日期与数字按其类型比较；多行 `field` 须同时成立 |
+| `text` | 块正文子串，或笔记标题、路径、标签与 frontmatter 值的子串 |
+| `task_state` | `todo` / `doing` / `done` / `cancelled`（仅查块） |
+| `due_before` | `YYYY-MM-DD` 或 `today`（按本地时区求值；仅查块） |
+| `field` | `key`（存在）/ `key = v` / `key != v` / `key < v` / `key > v` / `key ~ 文本`；日期与数字按其类型比较；YAML 列表字段的 `=`/`~`/`<`/`>` 任一项命中即成立，`!=` 要求列表中不含该值；多行 `field` 须同时成立 |
 | `limit` | 正整数 |
-| `group` | `note` / `kind` / 一个字段名——每个取值一个可折叠分组，没有该字段的块归到「无」并排最后（只管展示：在编辑器里施加，不属于 agent 工具接受的查询） |
-| `sort` | `note` / `kind` / `text` / 一个字段名，可后接 `asc`（默认）或 `desc`；日期与数字按其类型排序，没有该字段的块无论方向都排最后（同 `group`，只管展示） |
+| `group` | 查块：`note` / `kind` / 字段名；查笔记：`folder` / `tags` / 字段名 —— 每个取值一个可折叠分组（带 YAML 列表的笔记会同时归入每个匹配的分组），缺少该字段的项归到「无」并排最后（只管展示，在编辑器里施加） |
+| `sort` | 查块：`note` / `kind` / `text` / 字段名；查笔记：`title` / `folder` / `created` / `modified` / 字段名，可后接 `asc`（默认）或 `desc`；日期、数字与状态字段按其类型排序，没有该字段的项无论方向都排最后（同 `group`，只管展示） |
 
 不嵌套、不支持表达式——刻意做成一个安全子集：查询本身只读、不能写盘、不能取网络。
 
-每一行结果把块显示成一行，而不是它的源码：左边是任务的复选框，然后是去掉标记、字段与锚点的文字，再是块的字段 chip（状态字段带着它那一档的图形——只画这一处，在 chip 上；其余是 `key: value`）、标签——查询 `tag:` 已经指定的那个除外，每行重复它没有意义——任务的日期，以及笔记标题。正文只剩标签和字段的块（一行 `#chapter [status:: unread]` 的标记行）用笔记标题做文字。当结果带有状态字段时，表头统计各档的数量，并把已完成与进行中的份额画成一条进度条。行上的复选框和字段 chip 是活的：点任务的复选框切换完成（⌥ 切换进行中），点 chip 打开与编辑器相同的取值菜单，选中的值写进块所在的笔记——这是查询块唯一会做的写入，每一次都来自一次点击。
+查块（`from: blocks`）时，每一行结果把块显示成一行，而不是它的源码：左边是任务的复选框，然后是去掉标记、字段与锚点的文字，再是块的字段 chip（状态字段带着它那一档的图形——只画这一处，在 chip 上；其余是 `key: value`）、标签——查询 `tag:` 已经指定的那个除外——任务的日期，以及笔记标题。正文只剩标签和字段的块（一行 `#chapter [status:: unread]` 的标记行）用笔记标题做文字。当结果带有状态字段时，表头统计各档的数量，并把已完成与进行中的份额画成一条进度条。
 
-**降级**：**普通代码块**，原样显示查询条件。这是有意设计——查询结果是派生数据，永远不写进磁盘，所以外部工具看到的和磁盘上的完全一致。
+查笔记（`from: notes`）时，每一篇命中的笔记是一行，首列点击直接打开笔记，其余各列展示该笔记的 frontmatter 标量、YAML 多选标签列表（chip 形式）、状态字段（带进度图形）、日期与来源链接。表头工具栏可直接切换分组、排序与列配置并原地写回查询围栏；点击单元格直接编辑对应笔记的 frontmatter；底部的「+ 新建条目」在目标目录新建一篇预填好查询条件与默认字段的 Markdown 笔记。所有写入都来自用户的明确点击。
+
+**降级**：**普通代码块**，原样显示查询条件；每一行对应的笔记依然是带标准 YAML frontmatter 的普通 Markdown 文件。查询结果是派生数据，永远不写进磁盘，所以外部工具看到的和磁盘上的完全一致。
 
 ## 可运行代码块
 

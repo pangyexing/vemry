@@ -714,20 +714,20 @@ pub fn set_frontmatter_disabled(raw: &str, disabled: bool) -> String {
     lines.concat()
 }
 
-/// A frontmatter value the agent may set: one scalar, or a list of scalars.
-#[derive(Clone, Debug, PartialEq)]
+/// A frontmatter value the editor or agent may set: one scalar, or a list of scalars.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(untagged)]
 pub enum FrontmatterValue {
     Scalar(String),
     List(Vec<String>),
 }
 
-/// A top-level frontmatter key the agent may write: letters, digits, `_` and `-`
-/// (YAML's plain keys); `private` and `vemry` are the app's own and refused —
-/// a write must not change a note's privacy or its provenance record.
+/// A top-level frontmatter key the editor or agent may write: any field key
+/// (letters, digits, `_` and `-`, not all digits); `private` and `vemry` are
+/// the app's own and refused — a write must not change a note's privacy or its
+/// provenance record.
 pub fn is_writable_frontmatter_key(key: &str) -> bool {
-    !key.is_empty()
-        && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-        && !matches!(key, "private" | "vemry")
+    is_field_key(key) && !matches!(key, "private" | "vemry")
 }
 
 /// A scalar as a YAML value: bare when it reads back as itself (a URL with its
@@ -834,6 +834,10 @@ mod tests {
         assert!(set_frontmatter_key(raw, "private", Some(&FrontmatterValue::Scalar("true".into()))).is_none());
         assert!(set_frontmatter_key(raw, "vemry", None).is_none());
         assert!(set_frontmatter_key(raw, "bad key", None).is_none());
+        // Unicode field keys work just like inline fields
+        let cjk = set_frontmatter_key(raw, "主题", Some(&FrontmatterValue::List(vec!["睡眠".into(), "记忆".into()]))).unwrap();
+        let (fm_cjk, _) = extract_frontmatter(&cjk);
+        assert!(fm_cjk.extra.contains_key("主题"));
         // a value YAML would read as a number or a bool is quoted so it reads back as text
         let n = set_frontmatter_key(raw, "code", Some(&FrontmatterValue::Scalar("007".into()))).unwrap();
         assert!(n.contains("code: \"007\"\n"));

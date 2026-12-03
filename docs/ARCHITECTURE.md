@@ -1155,12 +1155,17 @@ skipped silently (a schedule is armed afresh at load).
 
 ### Query blocks, js blocks and labs (the editor side)
 
-- A ` ```vemry-query ` fence holds eight flat scalars —
-  `kind/note/tag/text/task_state/due_before/field/limit`, `due_before: today` as sugar —
-  plus `group` and `sort`, which the frontend applies (`views/queryrows.ts`) and never sends
-  to Rust; a hand-written parser, no YAML dependency. With the cursor outside, the fence is
-  a live-results widget (`queryblock.ts`) that `vault.indexVersion` re-runs. Elsewhere it is
-  code.
+- A ` ```vemry-query ` fence holds flat scalars — either a block query (`from: blocks`,
+  the default: `kind/note/folder/tag/text/task_state/due_before/field/limit`) or a note
+  query (`from: notes`: `folder/tag/text/field/limit`) — plus presentation keys
+  (`view`, `columns`, `group`, `sort`), which the frontend applies (`views/queryrows.ts`)
+  and never sends to Rust; a hand-written parser, no YAML dependency. With the cursor
+  outside, the fence is a live-results widget (`queryblock.ts`) that `vault.indexVersion`
+  re-runs; note tables expose toolbar popovers (`QueryTablePopover.svelte`) that rewrite
+  `group`/`sort`/`columns` back into the fence in place, inline frontmatter cell editors
+  (`NoteFieldMenu.svelte` / `FieldValueMenu.svelte` / `TaskDateMenu.svelte` via
+  `note_set_frontmatter`), inline entry creation (`note_create_entry`), and an AI
+  auto-fill handoff to the `catalog-sources` skill. Elsewhere it is code.
 - A `js` fence gets a Run button (`runblock.ts`): a click runs the block in a one-shot
   **read-only** context (`script_eval_block`, a 2 s fuse, `vemry.write` throws, no grant
   flow), and the output renders after the fence in editor state, never on disk. A grant is

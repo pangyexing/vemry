@@ -4,9 +4,9 @@
 // sees them and BlockQuery is unchanged. No CodeMirror, and no message catalog — the
 // labels are passed in; the one thing read from i18n is the collator, because an
 // ordering shown to the user has to follow the language it is shown in.
-import type { BlockHit } from "$lib/api";
+import type { BlockHit, BlockType, NoteHit } from "$lib/api";
 import { compareNames } from "$lib/i18n/i18n.svelte";
-import { stateIndex } from "$lib/fields";
+import { stateField, stateIndex } from "$lib/fields";
 
 export type GroupKey = { by: "note" } | { by: "kind" } | { by: "field"; key: string };
 export type SortKey = { by: "note" } | { by: "kind" } | { by: "text" } | { by: "field"; key: string };
@@ -157,4 +157,366 @@ export function groupHits(
   const out = [...groups.values()];
   if (none.length) out.push({ key: "", title: noneTitle, hits: none });
   return out;
+}
+
+// ---- Note-level table presentation (`from: notes`) ----
+
+export type NoteGroupKey = { by: "folder" } | { by: "tags" } | { by: "field"; key: string };
+export type NoteSortKey = { by: "title" } | { by: "folder" } | { by: "created" } | { by: "modified" } | { by: "field"; key: string };
+export interface NoteSortSpec {
+  key: NoteSortKey;
+  desc: boolean;
+}
+
+export interface NoteHitGroup {
+  key: string;
+  title: string;
+  /** Non-empty when grouped by a field/tag value (used when creating a new entry inside the group). */
+  value?: string;
+  hits: NoteHit[];
+}
+
+export function isValidFieldKey(v: string): boolean {
+  return FIELD_KEY_RE.test(v.trim());
+}
+
+export function parseNoteGroup(value: string): NoteGroupKey | null {
+  const v = value.trim();
+  const lower = v.toLowerCase();
+  if (lower === "folder") return { by: "folder" };
+  if (lower === "tags") return { by: "tags" };
+  return FIELD_KEY_RE.test(v) ? { by: "field", key: v } : null;
+}
+
+export function parseNoteSort(value: string): NoteSortSpec | null {
+  const parts = value.trim().split(/\s+/);
+  if (parts.length < 1 || parts.length > 2) return null;
+  const [k, dir] = parts;
+  let desc = false;
+  if (dir !== undefined) {
+    if (dir === "desc") desc = true;
+    else if (dir !== "asc") return null;
+  }
+  const lower = k.toLowerCase();
+  if (lower === "title" || lower === "folder" || lower === "created" || lower === "modified") {
+    return { key: { by: lower }, desc };
+  }
+  return FIELD_KEY_RE.test(k) ? { key: { by: "field", key: k }, desc } : null;
+}
+
+/** Parse `columns:` — accepts `a, b, c` or `[a, b, c]`. Rejects invalid keys. */
+export function parseColumns(value: string): string[] | null {
+  let inner = value.trim();
+  if (inner.startsWith("[") && inner.endsWith("]")) inner = inner.slice(1, -1).trim();
+  if (!inner) return [];
+  const cols: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of inner.split(",")) {
+    const k = raw.trim().replace(/^["']|["']$/g, "").trim();
+    if (!k) continue;
+    if (!FIELD_KEY_RE.test(k)) return null;
+    const lower = k.toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    cols.push(k);
+  }
+  return cols;
+}
+
+/** Read one column's values off a `NoteHit` (`tags`, `folder`, `created`, `modified`, `source`, or any frontmatter field). */
+export function noteFieldValues(hit: NoteHit, key: string): { values: string[]; list: boolean } {
+  const lower = key.toLowerCase();
+  if (lower === "tags") return { values: hit.tags, list: true };
+  if (lower === "folder") return { values: hit.folder ? [hit.folder] : [], list: false };
+  if (lower === "created") return { values: hit.created ? [hit.created] : [], list: false };
+  if (lower === "modified") {
+    if (!hit.mtime_ms) return { values: [], list: false };
+    const d = new Date(hit.mtime_ms);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { values: [iso], list: false };
+  }
+  const f = hit.fields.find((x) => x.key.toLowerCase() === lower);
+  if (f) return { values: f.values, list: f.list };
+  if (lower === "source" && hit.source) return { values: [hit.source], list: false };
+  return { values: [], list: false };
+}
+
+/** Preferred ordering when auto-discovering columns for a note table whose fence omits `columns:`. */
+const PREFERRED_COLS = ["authors", "year", "venue", "domain", "topics", "methods", "takeaway", "status", "tags", "created", "source"];
+
+/** Keys that commonly hold multi-tag lists even before a row carries a YAML sequence. */
+const MULTI_HINTS = new Set(["tags", "topics", "methods", "themes", "keywords", "categories", "labels"]);
+
+/** Should this column edit and display as multi-tag chips by default? */
+export function isMultiColumn(hits: NoteHit[], key: string): boolean {
+  const lower = key.toLowerCase();
+  if (MULTI_HINTS.has(lower)) return true;
+  return hits.some((h) => {
+    const v = noteFieldValues(h, key);
+    return v.list || v.values.length > 1;
+  });
+}
+
+/** Auto-pick up to `max` columns from the notes' own frontmatter when `columns:` is omitted. */
+export function inferColumns(hits: NoteHit[], max = 5): string[] {
+  const counts = new Map<string, { key: string; count: number }>();
+  const bump = (key: string) => {
+    const lower = key.toLowerCase();
+    if (lower === "title" || lower === "aliases" || lower === "private" || lower === "vemry" || lower === "lang") return;
+    const prev = counts.get(lower);
+    if (prev) prev.count++;
+    else counts.set(lower, { key, count: 1 });
+  };
+  for (const h of hits) {
+    if (h.tags.length) bump("tags");
+    for (const f of h.fields) {
+      if (f.values.length) bump(f.key);
+    }
+  }
+  if (!counts.size) return ["tags", "created"];
+  const rank = (k: string) => {
+    const i = PREFERRED_COLS.indexOf(k.toLowerCase());
+    return i < 0 ? 999 : i;
+  };
+  return [...counts.values()]
+    .sort((a, b) => rank(a.key) - rank(b.key) || b.count - a.count || compareNames(a.key, b.key))
+    .slice(0, max)
+    .map((x) => x.key);
+}
+
+/** All column keys present across `hits` plus currently visible `columns`, deduplicated. */
+export function discoverNoteKeys(hits: NoteHit[], current: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const push = (k: string) => {
+    const lower = k.toLowerCase();
+    if (lower === "title" || lower === "aliases" || lower === "private" || lower === "vemry") return;
+    if (seen.has(lower)) return;
+    seen.add(lower);
+    out.push(k);
+  };
+  for (const k of current) push(k);
+  for (const h of hits) {
+    for (const f of h.fields) push(f.key);
+  }
+  for (const builtin of ["tags", "status", "topics", "methods", "authors", "year", "takeaway", "created", "source", "folder"]) {
+    if (hits.some((h) => noteFieldValues(h, builtin).values.length > 0)) push(builtin);
+  }
+  return out;
+}
+
+const byNoteTitle = (a: NoteHit, b: NoteHit) => compareNames(a.title, b.title) || compareNames(a.id, b.id);
+
+export function sortNotes(hits: NoteHit[], spec: NoteSortSpec, declared?: string[] | null): NoteHit[] {
+  const k = spec.key;
+  const dir = spec.desc ? -1 : 1;
+  return [...hits].sort((a, b) => {
+    if (k.by === "title") return byNoteTitle(a, b) * dir;
+    if (k.by === "folder") return cmpMissingLast(a, b, a.folder || undefined, b.folder || undefined, dir, byNoteTitle);
+    if (k.by === "modified") return (a.mtime_ms - b.mtime_ms) * dir || byNoteTitle(a, b);
+    const keyName = k.by === "created" ? "created" : k.key;
+    const va = noteFieldValues(a, keyName).values[0];
+    const vb = noteFieldValues(b, keyName).values[0];
+    return cmpMissingLast(a, b, va, vb, dir, byNoteTitle, declared);
+  });
+}
+
+/** Group notes by folder, tags, or any frontmatter field. Multi-value fields (e.g.
+ *  `topics: [memory, sleep]`) place a note into every group its values name. State
+ *  fields keep their declared step order (empty groups included). */
+export function groupNotes(
+  hits: NoteHit[],
+  group: NoteGroupKey,
+  noneTitle: string,
+  declared?: string[] | null,
+): NoteHitGroup[] {
+  const groups = new Map<string, NoteHitGroup>();
+  const none: NoteHit[] = [];
+  const canonical = (v: string) => (declared ? (declared[stateIndex(declared, v)] ?? v) : v);
+  if (group.by === "field" && declared) {
+    for (const v of declared) groups.set(v.toLowerCase(), { key: v, title: v, value: v, hits: [] });
+  }
+  for (const h of hits) {
+    if (group.by === "folder") {
+      if (!h.folder) {
+        none.push(h);
+        continue;
+      }
+      const k = h.folder.toLowerCase();
+      let g = groups.get(k);
+      if (!g) {
+        g = { key: h.folder, title: h.folder, hits: [] };
+        groups.set(k, g);
+      }
+      g.hits.push(h);
+      continue;
+    }
+    const vals = noteFieldValues(h, group.by === "tags" ? "tags" : group.key).values;
+    if (!vals.length) {
+      none.push(h);
+      continue;
+    }
+    const placedHere = new Set<string>();
+    for (const raw of vals) {
+      const label = canonical(raw);
+      const mapKey = label.toLowerCase();
+      if (placedHere.has(mapKey)) continue;
+      placedHere.add(mapKey);
+      let g = groups.get(mapKey);
+      if (!g) {
+        g = { key: label, title: label, value: label, hits: [] };
+        groups.set(mapKey, g);
+      }
+      g.hits.push(h);
+    }
+  }
+  const out = [...groups.values()];
+  if (none.length) out.push({ key: "", title: noneTitle, hits: none });
+  return out;
+}
+
+const SOURCE_FOLDER_HINTS = new Set(["references", "clips", "papers", "sources"]);
+
+/** Pick the single most fitting block type for a note table's field `key` when multiple
+ *  enabled types declare the same key (e.g. `hypothesis`, `question`, and `source` all
+ *  declare `status`). Scores first by values already present on `hits`, then by how many
+ *  of the table's visible `columns` match that type's declared fields (plus folder hint). */
+function pickNoteFieldType(
+  types: BlockType[],
+  key: string,
+  hits: NoteHit[],
+  folder?: string | null,
+  columns: string[] = [],
+  stateOnly = false,
+): BlockType | null {
+  const lower = key.toLowerCase();
+  const candidates = types.filter((ty) =>
+    ty.fields.some((f) => f.key.toLowerCase() === lower && (!stateOnly || (f.type === "state" && (f.values?.length ?? 0) >= 2))),
+  );
+  if (!candidates.length) return null;
+  if (candidates.length === 1) return candidates[0];
+
+  const colSet = new Set(columns.map((c) => c.toLowerCase()));
+  const rootFolder = (folder ?? "").replace(/^\/+|\/+$/g, "").split("/")[0].toLowerCase();
+
+  let best = candidates[0];
+  let bestScore = -1;
+  for (const ty of candidates) {
+    const spec = ty.fields.find((f) => f.key.toLowerCase() === lower)!;
+    const vocab = new Set((spec.values ?? []).map((v) => v.toLowerCase()));
+    let valueHits = 0;
+    for (const h of hits) {
+      for (const v of noteFieldValues(h, key).values) {
+        if (vocab.has(v.toLowerCase())) valueHits++;
+      }
+    }
+    let colOverlap = 0;
+    for (const f of ty.fields) {
+      if (colSet.has(f.key.toLowerCase())) colOverlap++;
+    }
+    const folderBonus = ty.name.toLowerCase() === "source" && SOURCE_FOLDER_HINTS.has(rootFolder) ? 3 : 0;
+    const score = valueHits * 100 + colOverlap * 10 + folderBonus;
+    if (score > bestScore) {
+      bestScore = score;
+      best = ty;
+    }
+  }
+  return best;
+}
+
+/** Ordered state vocabulary for a note table column: avoids merging unrelated types'
+ *  steps (such as hypothesis's `validated`/`refuted`) into a source table's `status`. */
+export function noteStateVocab(
+  types: BlockType[],
+  key: string,
+  hits: NoteHit[],
+  folder?: string | null,
+  columns: string[] = [],
+): string[] | null {
+  const ty = pickNoteFieldType(types, key, hits, folder, columns, true);
+  if (!ty) return stateField(types, key);
+  const spec = ty.fields.find((f) => f.key.toLowerCase() === key.toLowerCase() && f.type === "state");
+  return spec?.values && spec.values.length >= 2 ? spec.values : null;
+}
+
+/** Default value for a column when creating a new row inside a note table. */
+export function noteFieldDefault(
+  types: BlockType[],
+  key: string,
+  hits: NoteHit[],
+  folder?: string | null,
+  columns: string[] = [],
+): string | null {
+  const ty = pickNoteFieldType(types, key, hits, folder, columns, false);
+  if (!ty) return null;
+  const spec = ty.fields.find((f) => f.key.toLowerCase() === key.toLowerCase() && f.default);
+  return spec?.default ?? null;
+}
+
+/** Progress summary over the first state column present in `columns` (for the head bar). */
+export function noteStateSummary(
+  hits: NoteHit[],
+  columns: string[],
+  types: BlockType[],
+  folder?: string | null,
+): { key: string; values: string[]; counts: number[]; total: number } | null {
+  for (const col of columns) {
+    const vocab = noteStateVocab(types, col, hits, folder, columns);
+    if (!vocab) continue;
+    const counts = vocab.map(() => 0);
+    let total = 0;
+    for (const h of hits) {
+      const v = noteFieldValues(h, col).values[0];
+      if (!v) continue;
+      const idx = stateIndex(vocab, v);
+      if (idx >= 0) {
+        counts[idx]++;
+        total++;
+      }
+    }
+    if (total > 0) return { key: col, values: vocab, counts, total };
+  }
+  return null;
+}
+
+export interface QuerySourcePatch {
+  group?: string | null;
+  sort?: string | null;
+  columns?: string[] | null;
+  view?: "table" | "list" | null;
+}
+
+/** Update selected flat keys inside a `vemry-query` fence body while preserving every
+ *  other line, comment, and ordering. `null` removes the key; `undefined` leaves it untouched. */
+export function rewriteQuerySource(src: string, patch: QuerySourcePatch): string {
+  const updates = new Map<string, string | null>();
+  if (patch.view !== undefined) updates.set("view", patch.view);
+  if (patch.columns !== undefined) updates.set("columns", patch.columns ? patch.columns.join(", ") : null);
+  if (patch.group !== undefined) updates.set("group", patch.group);
+  if (patch.sort !== undefined) updates.set("sort", patch.sort);
+
+  const rawLines = src === "" ? [] : src.split("\n");
+  const out: string[] = [];
+  const written = new Set<string>();
+
+  for (const line of rawLines) {
+    const m = /^\s*([A-Za-z_]+)\s*:/.exec(line);
+    if (m && updates.has(m[1])) {
+      const key = m[1];
+      const next = updates.get(key)!;
+      if (next !== null && !written.has(key)) {
+        out.push(`${key}: ${next}`);
+        written.add(key);
+      }
+      continue;
+    }
+    out.push(line);
+  }
+  // Keep a clean canonical tail order for newly added keys
+  for (const key of ["view", "columns", "group", "sort"]) {
+    if (!updates.has(key) || written.has(key)) continue;
+    const next = updates.get(key)!;
+    if (next !== null) out.push(`${key}: ${next}`);
+  }
+  return out.join("\n");
 }
