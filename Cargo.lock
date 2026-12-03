@@ -5548,7 +5548,7 @@ dependencies = [
 
 [[package]]
 name = "vemry-agent"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "async-trait",
  "base64 0.22.1",
@@ -5571,7 +5571,7 @@ dependencies = [
 
 [[package]]
 name = "vemry-app"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "adblock",
  "async-trait",
@@ -5606,7 +5606,7 @@ dependencies = [
 
 [[package]]
 name = "vemry-clip"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "chrono",
  "dom_smoothie",
@@ -5620,7 +5620,7 @@ dependencies = [
 
 [[package]]
 name = "vemry-core"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "chrono",
  "dunce",
@@ -5641,7 +5641,7 @@ dependencies = [
 
 [[package]]
 name = "vemry-script"
-version = "1.0.5"
+version = "1.0.6"
 dependencies = [
  "chrono",
  "cron",
