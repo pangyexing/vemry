@@ -517,6 +517,7 @@ export interface SettingsView {
   capture_hotkey: string;
   capture_hotkey_error: string | null;
   capture_target: CaptureTarget;
+  capture_as_task: boolean;
   capture_pinned_path: string;
   capture_pinned_heading: string;
   /** Which methods the research panel leads with in the open vault: "product", or "" for study and research. */
@@ -572,6 +573,7 @@ export interface SettingsUpdate {
   /** Refused (nothing else in the update is lost) when the combination does not parse or another app holds it. */
   capture_hotkey?: string;
   capture_target?: CaptureTarget;
+  capture_as_task?: boolean;
   /** Written into the open vault's .vemry/config.json (see SettingsView); ignored with no vault open. */
   capture_pinned_path?: string;
   capture_pinned_heading?: string;
@@ -1014,6 +1016,7 @@ export interface CaptureAction {
   target: string;
   heading: string | null;
   attachments: string[];
+  asTask: boolean;
 }
 /** The main window's receipt (capture://result), echoing the request's id. A success carries
  *  nothing more: the landing spot was written in the window's foot before Enter, and a section
@@ -1032,6 +1035,7 @@ export interface InboxBatch {
   path: string;
   heading: string | null;
   target: string;
+  as_task: boolean;
   /** The root of the vault the spot was worked out for: a window on another vault by now lands nothing. */
   root: string;
 }

@@ -12,7 +12,7 @@ import { POSITIONAL_RE, blocksOf, findBlock, parseRefTarget } from "$lib/citatio
 import { types } from "$lib/stores/types.svelte";
 import { k } from "$lib/shortcut";
 import { byteToChar } from "$lib/bytes";
-import { ymd } from "$lib/views/tasks";
+import { formatCaptureLine } from "$lib/capture";
 import { loadBucketMap, saveBucket } from "$lib/persist";
 import type { OutlineItem } from "$lib/outline";
 import type { ReviewStep } from "$lib/editor/provenance";
@@ -1891,24 +1891,17 @@ class VaultStore {
     else toast.push(t("prov.allDone"));
   }
 
-  /** Capture one quick memo: a list item with a timestamp, inserted into target (inbox.md
-   *  by default); the destination dispatch and the section-fallback message live in
-   *  insertBlock. A multi-line thought is still one item — the lines after the first
-   *  are continuation lines and the stamp closes the last of them; an attachment (an
-   *  image the capture window saved into the note's bucket) embeds on a continuation
-   *  line of its own, an image inline and any other file as a link. A multi-line item
-   *  takes the loose-list separator on its own (insert.ts), nothing here decides that.
-   *  `at` is the moment the stamp names — the phone's time for an item from the phone inbox —
-   *  and defaults to now. */
-  async capture(text: string, target = "inbox.md", heading: string | null = null, attachments: string[] = [], at?: Date) {
-    // Local time (toISOString is UTC, which is hours out east of Greenwich); the format has
-    // to stay `YYYY-MM-DD HH:MM` — views/tasks.ts's STAMP_RE strips the signature by it
-    const t = at ?? new Date();
-    const pad = (n: number) => String(n).padStart(2, "0");
-    const stamp = `*(${ymd(t)} ${pad(t.getHours())}:${pad(t.getMinutes())})*`;
-    const lines = text.split("\n").map((l) => l.trimEnd());
-    const last = lines.length - 1;
-    const item = lines.map((l, i) => `${i === 0 ? "- " : "  "}${l}${i === last ? `${l ? " " : ""}${stamp}` : ""}`);
+  /** Capture one quick item: a to-do task (`- [ ]`) or plain list item (`- `) with a
+   *  timestamp, inserted into target (inbox.md by default); the destination dispatch and
+   *  the section-fallback message live in insertBlock. A multi-line thought is still one
+   *  item — the lines after the first are continuation lines and the stamp closes the
+   *  last of them; an attachment (an image the capture window saved into the note's
+   *  bucket) embeds on a continuation line of its own, an image inline and any other file
+   *  as a link. A multi-line item takes the loose-list separator on its own (insert.ts),
+   *  nothing here decides that. `at` is the moment the stamp names — the phone's time for
+   *  an item from the phone inbox — and defaults to now. */
+  async capture(text: string, target = "inbox.md", heading: string | null = null, attachments: string[] = [], at?: Date, asTask = false) {
+    const item = [formatCaptureLine(text, at ?? new Date(), asTask)];
     for (const p of attachments) item.push(`  ${fileKind(p) === "image" ? "!" : ""}[[${p}]]`);
     const line = item.join("\n");
     const r = await this.insertBlock(target, line, heading);

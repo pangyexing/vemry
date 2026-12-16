@@ -314,11 +314,18 @@ const splitIds = (s: string) => s.split(/[,\s]+/).map((x) => x.trim()).filter(Bo
 const startsMarker = (s: string, at = 0) => s.charCodeAt(at) >= 0x80 && EMOJI_MARKERS.some((m) => s.startsWith(m, at));
 
 /** A token that ends a repeat rule's text and that a marker takes no value from: the
- *  next attribute, a field, a tag or an anchor. */
+ *  next attribute, a field, a tag, an anchor or a capture stamp. */
 const isStop = (tok: string) => {
   const bare = stripVs(tok);
   return startsMarker(bare) || /^[[(^#]/.test(bare) || bare.includes("::");
 };
+
+const STAMP_AT_RE = /^\*\(\d{4}-\d{2}-\d{2} \d{2}:\d{2}\)\*(?=\s|$)/;
+/** End UTF-16 offset of a quick-capture stamp `*(YYYY-MM-DD HH:MM)*` opening at `at`
+ *  (taskattrs.rs capture_stamp_end). */
+function captureStampEnd(text: string, at: number): number | null {
+  return STAMP_AT_RE.test(text.slice(at)) ? at + 20 : null;
+}
 
 /** A `key::` or emoji value read for a kind (taskattrs.rs read_value): the value kept,
  *  and whether it reads. */
@@ -422,6 +429,7 @@ export function scanTaskAttrs(text: string): TaskAttrMark[] {
   // plain: a word of the description, ends the run; through: a tag, a field, the anchor or a bare marker; attr: an attribute that reads
   const units: ("plain" | "through" | "attr")[] = [];
   const tokEnd = (i: number) => toks[i].at + toks[i].text.length;
+  const stopTok = (tok: Tok) => isStop(tok.text) || captureStampEnd(text, tok.at) !== null;
   /** A marker's value: the rest of its token, or the next token when that is not a stop. */
   const valueOf = (i: number, marker: string): { value: string; next: number; end: number } | null => {
     const bare = stripVs(toks[i].text);
@@ -429,7 +437,7 @@ export function scanTaskAttrs(text: string): TaskAttrMark[] {
     const rem = bare.slice(marker.length);
     if (rem) return { value: rem, next: i + 1, end: tokEnd(i) };
     const n = toks[i + 1];
-    if (n && !isStop(n.text)) return { value: stripVs(n.text), next: i + 2, end: tokEnd(i + 1) };
+    if (n && !stopTok(n)) return { value: stripVs(n.text), next: i + 2, end: tokEnd(i + 1) };
     return { value: "", next: i + 1, end: tokEnd(i) };
   };
   const push = (kind: AttrKind, start: number, end: number, raw: string, field = false) => {
@@ -449,6 +457,12 @@ export function scanTaskAttrs(text: string): TaskAttrMark[] {
       if (kind) push(kind, f.from, f.to, f.value, true);
       else units.push("through");
       while (i < toks.length && toks[i].at < f.to) i++;
+      continue;
+    }
+    const stampEnd = captureStampEnd(text, at);
+    if (stampEnd !== null) {
+      units.push("through");
+      while (i < toks.length && toks[i].at < stampEnd) i++;
       continue;
     }
     const bare = stripVs(tok);
@@ -473,7 +487,7 @@ export function scanTaskAttrs(text: string): TaskAttrMark[] {
       const parts: string[] = rem ? [rem] : [];
       let j = i + 1;
       let end = tokEnd(i);
-      while (j < toks.length && !isStop(toks[j].text)) {
+      while (j < toks.length && !stopTok(toks[j])) {
         parts.push(toks[j].text);
         end = tokEnd(j);
         j++;
@@ -506,7 +520,7 @@ export function scanTaskAttrs(text: string): TaskAttrMark[] {
       let next = dep.next;
       let end = dep.end;
       // `⛔ a, b`: a trailing comma carries on to the next token
-      while (last.endsWith(",") && next < toks.length && !isStop(toks[next].text)) {
+      while (last.endsWith(",") && next < toks.length && !stopTok(toks[next])) {
         last = toks[next].text;
         ids = ids.concat(splitIds(last));
         end = tokEnd(next);

@@ -129,6 +129,8 @@ struct WindowBatch {
     heading: Option<String>,
     /// The spot's label, for the receipt and the ack.
     target: String,
+    /// Whether to file each item as a to-do task (`- [ ] …`) rather than a list item (`- …`).
+    as_task: bool,
     /// The root of the vault the spot was worked out for (the open one at the moment
     /// of handing over): a window that has switched vaults since lands nothing and
     /// reports the items failed, so they cannot land in a vault that is not theirs.
@@ -430,12 +432,14 @@ fn deliver(app: &AppHandle, items: Vec<InboxItem>) {
         let guard = crate::lock(&state.vault);
         guard.as_ref().map(|v| (crate::commands::capture_pin(v), v.root().to_string_lossy().to_string())).unwrap_or_default()
     };
-    let spot = capture_spot(crate::settings::load(app).capture_target, &pin);
+    let cfg = crate::settings::load(app);
+    let spot = capture_spot(cfg.capture_target, &pin);
     let batch = WindowBatch {
         items: items.iter().map(|it| WindowItem { id: it.id.clone(), text: inbox_text(it), at: stamp_time(it).to_rfc3339() }).collect(),
         target: spot.label(),
         path: spot.path,
         heading: spot.heading,
+        as_task: cfg.capture_as_task,
         root,
     };
     {
@@ -462,11 +466,13 @@ fn deliver(app: &AppHandle, items: Vec<InboxItem>) {
 /// capture that cannot be written: offered again in a few minutes, and the main
 /// window is told so the user learns the landing vault needs looking at.
 async fn land_direct(app: &AppHandle, root: PathBuf, items: Vec<InboxItem>) {
-    let mode = crate::settings::load(app).capture_target;
+    let cfg = crate::settings::load(app);
+    let mode = cfg.capture_target;
+    let as_task = cfg.capture_as_task;
     let ids: Vec<String> = items.iter().map(|i| i.id.clone()).collect();
     let at_root = root.clone();
     // A full vault open and a few file writes: off the async runtime's threads
-    let outcome = tauri::async_runtime::spawn_blocking(move || land_into(&at_root, mode, &items))
+    let outcome = tauri::async_runtime::spawn_blocking(move || land_into(&at_root, mode, as_task, &items))
         .await
         .map_err(|e| e.to_string())
         .and_then(|r| r);
@@ -544,7 +550,7 @@ struct Landing {
 
 /// The synchronous heart of a direct landing, on a vault opened for the purpose.
 /// The ledger is written before the caller acks (the module comment).
-fn land_into(root: &Path, mode: CaptureTarget, items: &[InboxItem]) -> Result<Landing, String> {
+fn land_into(root: &Path, mode: CaptureTarget, as_task: bool, items: &[InboxItem]) -> Result<Landing, String> {
     // The ledger is a plain file (`Vault::meta_dir`): read before the vault is opened, so
     // items another computer already landed cost no full open of the vault
     let ledger_path = root.join(".vemry").join(LEDGER_FILE);
@@ -560,7 +566,7 @@ fn land_into(root: &Path, mode: CaptureTarget, items: &[InboxItem]) -> Result<La
             landing.already.push(it.id.clone());
             continue;
         }
-        match land_one(&mut vault, &spot, it) {
+        match land_one(&mut vault, &spot, it, as_task) {
             Ok(()) => landing.landed.push(it.id.clone()),
             Err(e) => landing.failed.push((it.id.clone(), e)),
         }
@@ -579,9 +585,9 @@ fn land_into(root: &Path, mode: CaptureTarget, items: &[InboxItem]) -> Result<La
 /// One capture into the vault: the same line the main window's `vault.capture`
 /// builds, inserted the way `note_insert` does, with the provenance line
 /// `provenance_record` writes (origin capture; a private note records nothing).
-fn land_one(vault: &mut Vault, spot: &Spot, it: &InboxItem) -> Result<(), String> {
+fn land_one(vault: &mut Vault, spot: &Spot, it: &InboxItem, as_task: bool) -> Result<(), String> {
     let id = vault.note_id(&spot.path).map_err(crate::i18n::err)?;
-    let line = capture_line(&inbox_text(it), stamp_time(it));
+    let line = capture_line(&inbox_text(it), stamp_time(it), as_task);
     vault.insert_note(&id, &line, spot.heading.as_deref()).map_err(crate::i18n::err)?;
     crate::commands::record_insert(vault, &id, &line, InsertOrigin::Capture, None, None);
     Ok(())
@@ -639,12 +645,42 @@ fn journal_today() -> String {
     format!("journal/{}.md", Local::now().format("%Y-%m-%d"))
 }
 
-/// The capture as one list item, the mirror of `vault.capture` in
-/// vault.svelte.ts: `- ` before the first line, two spaces before every other,
-/// and the stamp `*(YYYY-MM-DD HH:MM)*` on the last line (a space before it
-/// unless that line is empty). The stamp's shape is what tasks.ts's STAMP_RE
-/// strips, so the three must not drift.
-fn capture_line(text: &str, at: DateTime<Local>) -> String {
+/// If `line` already opens with a Markdown task prefix (`- [ ] `, `* [x] `, `+ [/] `,
+/// `[ ] `, `[/] `, `[x] `, `[-] `), return its checkbox char and the text after it so
+/// capturing as a task does not double-prefix a checkbox typed out of habit. Mirrors
+/// `capture.ts`'s `stripTaskPrefix`.
+fn strip_task_prefix(line: &str) -> Option<(char, &str)> {
+    let t = line.trim_start();
+    let after_bullet = t
+        .strip_prefix("- ")
+        .or_else(|| t.strip_prefix("* "))
+        .or_else(|| t.strip_prefix("+ "))
+        .map(str::trim_start)
+        .unwrap_or(t);
+    let mut chars = after_bullet.chars();
+    if chars.next() != Some('[') {
+        return None;
+    }
+    let ch = chars.next()?;
+    if !matches!(ch, ' ' | '/' | 'x' | 'X' | '-') {
+        return None;
+    }
+    if chars.next() != Some(']') {
+        return None;
+    }
+    let rest = chars.as_str();
+    if !rest.is_empty() && !rest.starts_with(' ') {
+        return None;
+    }
+    Some((ch, rest.trim_start()))
+}
+
+/// The capture as one task or list item, the mirror of `formatCaptureLine` in
+/// capture.ts: `- [ ] ` (or `- ` when `as_task` is false) before the first line,
+/// two spaces before every other, and the stamp `*(YYYY-MM-DD HH:MM)*` on the last
+/// line (a space before it unless that line is empty). The stamp's shape is what
+/// tasks.ts's STAMP_RE strips, so the three must not drift.
+fn capture_line(text: &str, at: DateTime<Local>, as_task: bool) -> String {
     let stamp = format!("*({})*", at.format("%Y-%m-%d %H:%M"));
     let lines: Vec<&str> = text.split('\n').map(str::trim_end).collect();
     let last = lines.len() - 1;
@@ -652,11 +688,22 @@ fn capture_line(text: &str, at: DateTime<Local>) -> String {
         .iter()
         .enumerate()
         .map(|(i, l)| {
-            let lead = if i == 0 { "- " } else { "  " };
-            if i == last {
-                format!("{lead}{l}{}{stamp}", if l.is_empty() { "" } else { " " })
+            let (lead, body): (String, &str) = if i == 0 {
+                if as_task {
+                    match strip_task_prefix(l) {
+                        Some((ch, rest)) => (format!("- [{ch}] "), rest),
+                        None => ("- [ ] ".into(), *l),
+                    }
+                } else {
+                    ("- ".into(), *l)
+                }
             } else {
-                format!("{lead}{l}")
+                ("  ".into(), *l)
+            };
+            if i == last {
+                format!("{lead}{body}{}{stamp}", if body.is_empty() { "" } else { " " })
+            } else {
+                format!("{lead}{body}")
             }
         })
         .collect::<Vec<_>>()
@@ -865,14 +912,25 @@ mod tests {
         }
     }
 
-    /// The line the main window builds (vault.capture), byte for byte.
+    /// The line the main window builds (vault.capture / formatCaptureLine), byte for byte.
     #[test]
     fn capture_line_mirrors_the_windows_capture() {
         let t = at(10, 5);
-        assert_eq!(capture_line("a thought", t), "- a thought *(2026-09-22 10:05)*");
-        assert_eq!(capture_line("first\nsecond  ", t), "- first\n  second *(2026-09-22 10:05)*");
-        assert_eq!(capture_line("", t), "- *(2026-09-22 10:05)*");
-        assert_eq!(capture_line("line\n", t), "- line\n  *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("a thought", t, false), "- a thought *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("first\nsecond  ", t, false), "- first\n  second *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("", t, false), "- *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("line\n", t, false), "- line\n  *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("a task", t, true), "- [ ] a task *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("first\nsecond  ", t, true), "- [ ] first\n  second *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("", t, true), "- [ ] *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("line\n", t, true), "- [ ] line\n  *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("- [ ] already", t, true), "- [ ] already *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("[ ] already", t, true), "- [ ] already *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("- [/] doing", t, true), "- [/] doing *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("[x] done", t, true), "- [x] done *(2026-09-22 10:05)*");
+        assert_eq!(capture_line("- [ ]", t, true), "- [ ] *(2026-09-22 10:05)*");
+        // A one-letter Markdown link is not a checkbox prefix
+        assert_eq!(capture_line("[x](https://example.org)", t, true), "- [ ] [x](https://example.org) *(2026-09-22 10:05)*");
     }
 
     #[test]
@@ -934,26 +992,26 @@ mod tests {
         with_link.title = Some("Example".into());
         let items = vec![item("a", "a thought"), with_link];
 
-        let l = land_into(&dir, CaptureTarget::Inbox, &items).unwrap();
+        let l = land_into(&dir, CaptureTarget::Inbox, true, &items).unwrap();
         assert_eq!((l.landed.len(), l.already.len(), l.failed.len()), (2, 0, 0));
         assert_eq!(l.target, "inbox.md");
         let inbox = std::fs::read_to_string(dir.join("inbox.md")).unwrap();
         // The stamp is the phone's moment on this machine's clock, so the expected
         // text is worked out in the local zone rather than written down
         let at = stamp_time(&items[0]).format("%Y-%m-%d %H:%M");
-        assert!(inbox.contains(&format!("- a thought *({at})*")), "{inbox}");
-        assert!(inbox.contains(&format!("- [Example](https://example.org) *({at})*")), "{inbox}");
+        assert!(inbox.contains(&format!("- [ ] a thought *({at})*")), "{inbox}");
+        assert!(inbox.contains(&format!("- [ ] [Example](https://example.org) *({at})*")), "{inbox}");
         let ledger = ledger_read(&dir.join(".vemry").join(LEDGER_FILE));
         assert_eq!(ledger.ids, vec!["a".to_string(), "b".to_string()]);
         let prov = std::fs::read_to_string(dir.join(".vemry/provenance.jsonl")).unwrap();
         assert!(prov.contains("\"origin\":\"capture\""), "{prov}");
 
-        let again = land_into(&dir, CaptureTarget::Inbox, &items).unwrap();
+        let again = land_into(&dir, CaptureTarget::Inbox, true, &items).unwrap();
         assert_eq!((again.landed.len(), again.already.len()), (0, 2));
         assert_eq!(std::fs::read_to_string(dir.join("inbox.md")).unwrap(), inbox);
 
-        // The pinned mode reads the vault's own pin, and a missing note is created
-        let l = land_into(&dir, CaptureTarget::Pinned, &[item("c", "pinned")]).unwrap();
+        // The pinned mode reads the vault's own pin, and a missing note is created; list-item mode writes `- `
+        let l = land_into(&dir, CaptureTarget::Pinned, false, &[item("c", "pinned")]).unwrap();
         assert_eq!(l.target, "notes/ideas.md › Later");
         let ideas = std::fs::read_to_string(dir.join("notes/ideas.md")).unwrap();
         assert!(ideas.contains("- pinned *("), "{ideas}");

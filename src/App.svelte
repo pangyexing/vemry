@@ -450,7 +450,7 @@
   void onCaptureAction(async (a) => {
     try {
       if (!vault.root) throw new Error(t("app.openVaultFirst"));
-      await vault.capture(a.text, a.target, a.heading, a.attachments);
+      await vault.capture(a.text, a.target, a.heading, a.attachments, undefined, a.asTask ?? prefs.captureAsTask);
       await api.captureReply({ id: a.id, ok: true });
     } catch (e) {
       void api.captureReply({ id: a.id, ok: false, error: e instanceof Error ? e.message : String(e) }).catch(() => {});
@@ -472,7 +472,7 @@
         continue;
       }
       try {
-        await vault.capture(it.text, batch.path, batch.heading, [], new Date(it.at));
+        await vault.capture(it.text, batch.path, batch.heading, [], new Date(it.at), batch.as_task);
         landed.push(it.id);
       } catch (e) {
         console.warn("phone inbox: could not land", it.id, e);
@@ -983,7 +983,7 @@
       if (vault.canInsertIntoVisibleNote && vault.insertAtCursor?.(res.text)) {
         return landedOk(vault.currentPath, t("app.insertedInto", { path: vault.currentPath ?? "" }));
       }
-      await vault.capture(res.text);
+      await vault.capture(res.text, "inbox.md", null, [], undefined, false);
       // The parenthetical only means something to a reader in the main window (explaining why it did not go into the current note); the bar's flash takes the short sentence
       toast.push(t("app.savedToInboxNoEditor"));
       recordClipLanding("inbox.md");

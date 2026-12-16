@@ -1,7 +1,7 @@
 <script lang="ts">
   // The quick capture composer — the whole surface of the capture window: a text area,
   // a strip of attachments, and a foot with the landing spot and the keys.
-  //   Enter lands · ⇧Enter is a newline · ⌘Enter picks a note for this one capture · Esc hides.
+  //   Enter lands · ⇧Enter is a newline · ⌘Enter picks a note for this one capture · ⌘⇧L flips task/list · Esc hides.
   // Landing is optimistic: Enter hides the window and empties the composer at once — the
   // landing spot was already written in the foot, so a success has nothing to add and the
   // hand moves on without waiting — and the work runs behind it: the attachments are saved
@@ -31,6 +31,7 @@
   import { fetchHeadings, noteMatches, resolveOrCreateNote, type PickHeading } from "$lib/pickNote";
   import { isFileLikePaste } from "$lib/editor/setup";
   import { defaultCaptureSpot, hotkeyLabel, spotLabel, type CaptureSpot } from "$lib/capture";
+  import { taskStateIconSvg } from "$lib/views/tasks";
 
   interface Shot {
     id: number;
@@ -57,6 +58,9 @@
   let nextShot = 1;
   /** ⌘Enter's choice for this capture (cleared once it lands). */
   let picked = $state<CaptureSpot | null>(null);
+  /** One-off override of the task/list mode for this capture (cleared once it lands;
+   *  null follows prefs.captureAsTask, the setting). */
+  let taskOverride = $state<boolean | null>(null);
   let stage = $state<"compose" | "notes" | "headings">("compose");
   let query = $state("");
   let selected = $state(0);
@@ -78,6 +82,7 @@
     void shows;
     return picked ?? defaultCaptureSpot();
   });
+  const asTask = $derived(taskOverride ?? prefs.captureAsTask);
   const hotkey = $derived(hotkeyLabel(prefs.captureHotkey));
 
   const rows = $derived.by((): Row[] => {
@@ -143,7 +148,14 @@
       e.preventDefault();
       if (e.metaKey || e.ctrlKey) void openPicker();
       else void land();
+    } else if ((e.metaKey || e.ctrlKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === "l") {
+      e.preventDefault();
+      toggleTask();
     }
+  }
+  function toggleTask() {
+    taskOverride = !asTask;
+    textarea?.focus();
   }
   /** One line to eight, then the text scrolls (the window's height follows through the ResizeObserver). */
   function grow() {
@@ -353,11 +365,12 @@
     if (!body && !shots.length) return dismiss();
     // Taken out of the composer before anything is awaited: the window hides now, the
     // composer is empty for the next thought, and this capture lands on its own
-    const taken = { text: body, shots, picked, spot };
+    const taken = { text: body, shots, picked, spot, asTask, taskOverride };
     void api.captureWindowHide().catch(() => undefined);
     text = "";
     shots = [];
     picked = null;
+    taskOverride = null;
     error = null;
     await tick();
     grow();
@@ -372,7 +385,7 @@
         }
         attachments.push(s.saved.rel);
       }
-      const r = await relay({ text: taken.text, target: taken.spot.path, heading: taken.spot.heading, attachments });
+      const r = await relay({ text: taken.text, target: taken.spot.path, heading: taken.spot.heading, attachments, asTask: taken.asTask });
       if (!r.ok) throw new Error(r.error ?? t("capture.failed"));
       // Landed (a section that was not found fell back to the end of the note, which the main window reports on its side); nothing to show here
       for (const s of taken.shots) if (s.url) URL.revokeObjectURL(s.url);
@@ -382,6 +395,7 @@
       text = text ? `${taken.text}\n\n${text}` : taken.text;
       shots = [...taken.shots, ...shots];
       picked = taken.picked ?? picked;
+      taskOverride = taken.taskOverride ?? taskOverride;
       error = e instanceof Error ? e.message : String(e);
       await tick();
       grow();
@@ -470,7 +484,7 @@
       bind:this={textarea}
       bind:value={text}
       rows="1"
-      placeholder={t("capture.placeholder")}
+      placeholder={t(asTask ? "capture.placeholderTask" : "capture.placeholder")}
       spellcheck="false"
       onkeydown={onTextKey}
       onbeforeinput={onBeforeInput}
@@ -492,7 +506,23 @@
       </div>
     {/if}
     <div class="foot">
-      <button class="target" title={t("capture.targetChange")} onclick={() => void openPicker()}>
+      <button
+        type="button"
+        class="mode"
+        class:task={asTask}
+        aria-pressed={asTask}
+        title={t(asTask ? "capture.modeToList" : "capture.modeToTask", { key: k("Mod+Shift+L") })}
+        onclick={toggleTask}
+      >
+        {#if asTask}
+          <span class="mode-glyph">{@html taskStateIconSvg("todo")}</span>
+          <span>{t("capture.modeTask")}</span>
+        {:else}
+          <span class="mode-dot" aria-hidden="true"></span>
+          <span>{t("capture.modeList")}</span>
+        {/if}
+      </button>
+      <button type="button" class="target" title={t("capture.targetChange")} onclick={() => void openPicker()}>
         <span class="arrow">→</span>{spotLabel(spot)}<span class="chev">▾</span>
       </button>
       <span class="keys">
@@ -626,7 +656,7 @@
   .foot {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     min-height: 34px;
     padding: 6px 12px;
     border-top: 1px solid var(--border);
@@ -634,11 +664,52 @@
     font-size: var(--fs-xs);
     color: var(--fg-muted);
   }
+  .mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--fg-muted);
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+  .mode.task {
+    color: var(--fg);
+  }
+  .mode:hover {
+    background: var(--bg-hover);
+  }
+  .mode:hover :global(.vstate) {
+    color: var(--accent);
+  }
+  .mode-glyph {
+    display: inline-flex;
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
+  }
+  .mode-glyph :global(svg) {
+    width: 100%;
+    height: 100%;
+  }
+  .mode-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentColor;
+    margin: 0 3px;
+    flex-shrink: 0;
+  }
   .target {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    max-width: 55%;
+    min-width: 0;
+    flex: 0 1 auto;
     padding: 2px 8px;
     border-radius: 6px;
     background: var(--bg);
@@ -659,8 +730,9 @@
   }
   .keys {
     margin-left: auto;
+    flex-shrink: 0;
     display: flex;
-    gap: 12px;
+    gap: 10px;
     white-space: nowrap;
   }
   kbd {

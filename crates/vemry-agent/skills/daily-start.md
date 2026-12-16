@@ -32,7 +32,8 @@ written as YYYY-MM-DD; today is the date in the turn context.
     group_by: note;
   - chapters not retold yet: query_blocks with tag: chapter and text:
     "#chapter", keeping the ones whose status is unread or reading;
-  - captures not filed: query_blocks with note: inbox.md and kind: list_item;
+  - captures not filed: query_blocks with note: inbox.md (counting its task and
+    list_item blocks);
   - claims with nothing behind them: query_blocks with kind: claim and with
     kind: evidence — a claim whose id no evidence's supports: names (a decision
     is a claim too).

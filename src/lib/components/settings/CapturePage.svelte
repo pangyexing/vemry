@@ -14,6 +14,7 @@
   import { form } from "./form.svelte";
   import SettingRow from "./SettingRow.svelte";
   import SettingSection from "./SettingSection.svelte";
+  import SettingSwitch from "./SettingSwitch.svelte";
   import SettingText from "./SettingText.svelte";
 
   const s = $derived(form.s);
@@ -279,6 +280,7 @@
         </SettingRow>
       {/if}
     {/if}
+    <SettingSwitch id="capture.asTask" field="capture_as_task" />
   </SettingSection>
 
   <SettingSection title={t("settings.capture.phone")}>

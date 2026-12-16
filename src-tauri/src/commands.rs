@@ -1592,6 +1592,7 @@ pub struct SettingsView {
     pub capture_hotkey: String,
     pub capture_hotkey_error: Option<String>,
     pub capture_target: settings::CaptureTarget,
+    pub capture_as_task: bool,
     pub capture_pinned_path: String,
     pub capture_pinned_heading: String,
     /// Which methods the research panel leads with in the open vault: "research", "product", "invest", "drama", or
@@ -1648,6 +1649,7 @@ pub struct SettingsUpdate {
     pub translate_addendum: Option<String>,
     pub capture_hotkey: Option<String>,
     pub capture_target: Option<settings::CaptureTarget>,
+    pub capture_as_task: Option<bool>,
     /// The open vault's pin (see SettingsView); ignored with no vault open.
     pub capture_pinned_path: Option<String>,
     pub capture_pinned_heading: Option<String>,
@@ -1725,6 +1727,7 @@ pub fn settings_get(app: AppHandle) -> SettingsView {
         capture_hotkey: s.capture_hotkey,
         capture_hotkey_error: crate::capture_window::hotkey_error(&app),
         capture_target: s.capture_target,
+        capture_as_task: s.capture_as_task,
         capture_pinned_path: pin.path,
         capture_pinned_heading: pin.heading,
         vault_focus,
@@ -1830,6 +1833,9 @@ pub fn settings_set(app: AppHandle, update: SettingsUpdate) -> Result<(), String
     }
     if let Some(v) = update.capture_target {
         s.capture_target = v;
+    }
+    if let Some(v) = update.capture_as_task {
+        s.capture_as_task = v;
     }
     // The pin goes to the open vault, not to settings.json (SettingsView says why);
     // with no vault open there is nothing to pin into, and the page hides the fields.

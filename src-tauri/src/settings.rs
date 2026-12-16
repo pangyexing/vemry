@@ -191,6 +191,11 @@ pub struct Settings {
     /// target does. The mode alone is an application preference.
     #[serde(default)]
     pub capture_target: CaptureTarget,
+    /// File quick captures as to-do tasks (`- [ ] …`) by default rather than plain
+    /// list items (`- …`). Both the capture window and the phone inbox follow it
+    /// (the capture window can still flip a single capture on the fly).
+    #[serde(default = "default_true")]
+    pub capture_as_task: bool,
     /// The vault a capture from a phone lands in (the root, spelled like
     /// `last_vault`): set to the open vault when the first pairing code is shown,
     /// changed in Settings › Quick capture › Phone. A phone cannot see which vault
@@ -554,6 +559,7 @@ impl Default for Settings {
             translate_addendum: String::new(),
             capture_hotkey: default_capture_hotkey(),
             capture_target: CaptureTarget::default(),
+            capture_as_task: true,
             inbox_vault: None,
             inbox_last_landed: None,
             tray_resident: true,
@@ -1326,13 +1332,15 @@ mod tests {
         let s: Settings = serde_json::from_str("{}").unwrap();
         assert_eq!(s.capture_hotkey, "Alt+Shift+Space");
         assert_eq!(s.capture_target, CaptureTarget::Inbox);
+        assert!(s.capture_as_task);
         assert_eq!(s.inbox_vault, None);
         let s: Settings = serde_json::from_str(
-            r#"{"capture_hotkey":"Ctrl+Shift+Space","capture_target":"pinned","capture_pinned_path":"notes/ideas.md","inbox_vault":"/home/me/notes"}"#,
+            r#"{"capture_hotkey":"Ctrl+Shift+Space","capture_target":"pinned","capture_as_task":false,"capture_pinned_path":"notes/ideas.md","inbox_vault":"/home/me/notes"}"#,
         )
         .unwrap();
         assert_eq!(s.capture_hotkey, "Ctrl+Shift+Space");
         assert_eq!(s.capture_target, CaptureTarget::Pinned);
+        assert!(!s.capture_as_task);
         assert_eq!(s.inbox_vault.as_deref(), Some("/home/me/notes"));
         let s: Settings = serde_json::from_str(r#"{"capture_target":"journal"}"#).unwrap();
         assert_eq!(s.capture_target, CaptureTarget::Journal);

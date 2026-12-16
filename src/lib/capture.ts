@@ -6,7 +6,7 @@
 // the three here means the grammar exists once.
 import { k } from "$lib/shortcut";
 import { prefs } from "$lib/stores/prefs.svelte";
-import { journalToday } from "$lib/views/tasks";
+import { journalToday, ymd } from "$lib/views/tasks";
 
 /** A note and, optionally, the heading of the section a capture lands in. */
 export interface CaptureSpot {
@@ -36,6 +36,51 @@ export function defaultCaptureSpot(): CaptureSpot {
 /** `note.md › Section` (the receipt's and the target row's spelling). */
 export function spotLabel(s: CaptureSpot): string {
   return s.heading ? `${s.path} › ${s.heading}` : s.path;
+}
+
+const TASK_PREFIX_RE = /^\s*(?:[-*+]\s+)?\[([ xX/-])\](?: (.*)|$)/;
+
+/** If `line` already opens with a Markdown task prefix (`- [ ] `, `* [x] `, `+ [/] `,
+ *  `[ ] `, `[/] `, `[x] `, `[-] `), return its checkbox char and the text after it so
+ *  capturing as a task does not double-prefix a checkbox typed out of habit. Mirrors
+ *  `inbox.rs`'s `strip_task_prefix`. */
+export function stripTaskPrefix(line: string): { ch: string; rest: string } | null {
+  const m = TASK_PREFIX_RE.exec(line);
+  return m ? { ch: m[1], rest: (m[2] ?? "").trimStart() } : null;
+}
+
+/** One capture formatted as a task (`- [ ] …`) or list item (`- …`) with its local
+ *  timestamp `*(YYYY-MM-DD HH:MM)*` closing the last line. Continuation lines are
+ *  indented by two spaces; mirrors `inbox.rs`'s `capture_line` byte for byte. */
+export function formatCaptureLine(text: string, at: Date, asTask: boolean): string {
+  // Local time (toISOString is UTC, which is hours out east of Greenwich); the format has
+  // to stay `YYYY-MM-DD HH:MM` — views/tasks.ts's STAMP_RE strips the signature by it
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = `*(${ymd(at)} ${pad(at.getHours())}:${pad(at.getMinutes())})*`;
+  const lines = text.split("\n").map((l) => l.trimEnd());
+  const last = lines.length - 1;
+  return lines
+    .map((l, i) => {
+      let lead: string;
+      let body = l;
+      if (i === 0) {
+        if (asTask) {
+          const existing = stripTaskPrefix(l);
+          if (existing) {
+            lead = `- [${existing.ch}] `;
+            body = existing.rest;
+          } else {
+            lead = "- [ ] ";
+          }
+        } else {
+          lead = "- ";
+        }
+      } else {
+        lead = "  ";
+      }
+      return `${lead}${body}${i === last ? `${body ? " " : ""}${stamp}` : ""}`;
+    })
+    .join("\n");
 }
 
 /** The shortcut as the user reads it: modifiers as the platform's glyphs or names

@@ -103,6 +103,7 @@ export const SETTINGS: SettingEntry[] = [
   { id: "capture.target", page: "capture", label: "settings.capture.target", hint: "settings.capture.targetHint", hintParams: () => ({ key: k("Mod+Enter") }), keywords: "速记 capture inbox 日志 journal" },
   { id: "capture.pinnedNote", page: "capture", shownWhen: (st) => st.captureTarget === "pinned" && st.hasVault, label: "settings.capture.pinnedNote", hint: "settings.capture.pinnedNoteHint", keywords: "速记 capture 钉 pin" },
   { id: "capture.pinnedHeading", page: "capture", shownWhen: (st) => st.captureTarget === "pinned" && st.hasVault, label: "settings.capture.pinnedHeading", hint: "settings.capture.pinnedHeadingHint", keywords: "速记 capture 小节 section" },
+  { id: "capture.asTask", page: "capture", label: "settings.capture.asTask", hint: "settings.capture.asTaskHint", hintParams: () => ({ key: k("Mod+Shift+L") }), keywords: "速记 capture 待办 代办 任务 task todo checkbox 列表 list" },
   { id: "capture.phone", page: "capture", label: "settings.capture.phone", hint: "settings.capture.phoneHint", keywords: "手机 phone 配对 pair 二维码 qr", jump: true },
   { id: "capture.phoneVault", page: "capture", shownWhen: (st) => st.signedIn, label: "settings.capture.phoneVault", hint: "settings.capture.phoneVaultHint", keywords: "手机 phone 知识库 vault" },
 

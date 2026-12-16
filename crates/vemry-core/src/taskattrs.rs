@@ -308,10 +308,37 @@ fn split_ids(s: &str) -> Vec<String> {
 }
 
 /// A token that ends a repeat rule's text and that a marker takes no value from: the
-/// next attribute, a field, a tag or an anchor.
+/// next attribute, a field, a tag, an anchor or a capture stamp.
 fn is_stop(tok: &str) -> bool {
     let bare = strip_vs16(tok);
     starts_marker(&bare) || bare.starts_with(['[', '(', '^', '#']) || bare.contains("::")
+}
+
+/// End byte offset of a quick-capture stamp `*(YYYY-MM-DD HH:MM)*` opening at `at`
+/// (followed by whitespace or end of line). A captured task carries its stamp at the
+/// end, so the trailing attribute run passes through it rather than ending on it.
+fn capture_stamp_end(text: &str, at: usize) -> Option<usize> {
+    let s = text.get(at..)?;
+    let b = s.as_bytes();
+    if b.len() < 20 || &b[0..2] != b"*(" || &b[18..20] != b")*" {
+        return None;
+    }
+    let digit = |i: usize| b[i].is_ascii_digit();
+    let ok = (2..6).all(digit)
+        && b[6] == b'-'
+        && digit(7)
+        && digit(8)
+        && b[9] == b'-'
+        && digit(10)
+        && digit(11)
+        && b[12] == b' '
+        && digit(13)
+        && digit(14)
+        && b[15] == b':'
+        && digit(16)
+        && digit(17)
+        && (b.len() == 20 || s[20..].starts_with(char::is_whitespace));
+    ok.then_some(at + 20)
 }
 
 /// Whether an attribute's emoji opens `s` — the union of the table's own spellings, so
@@ -402,6 +429,7 @@ pub fn scan_task_attrs(text: &str) -> Vec<AttrMark> {
     let mut mark_unit: Vec<usize> = Vec::new();
     let mut units: Vec<Unit> = Vec::new();
     let tok_end = |i: usize| toks[i].at + toks[i].text.len();
+    let stop_tok = |tok: &Tok<'_>| is_stop(tok.text) || capture_stamp_end(text, tok.at).is_some();
     // A marker's value: the rest of its token, or the next token when that is not a stop.
     let value_of = |i: usize, marker: &str| -> Option<(String, usize, usize)> {
         let bare = strip_vs16(toks[i].text);
@@ -410,7 +438,7 @@ pub fn scan_task_attrs(text: &str) -> Vec<AttrMark> {
             return Some((rem.to_string(), i + 1, tok_end(i)));
         }
         match toks.get(i + 1) {
-            Some(next) if !is_stop(next.text) => Some((strip_vs16(next.text).into_owned(), i + 2, tok_end(i + 1))),
+            Some(next) if !stop_tok(next) => Some((strip_vs16(next.text).into_owned(), i + 2, tok_end(i + 1))),
             _ => Some((String::new(), i + 1, tok_end(i))),
         }
     };
@@ -436,6 +464,13 @@ pub fn scan_task_attrs(text: &str) -> Vec<AttrMark> {
             }
             continue;
         }
+        if let Some(end) = capture_stamp_end(text, tok.at) {
+            units.push(Unit::Through);
+            while i < toks.len() && toks[i].at < end {
+                i += 1;
+            }
+            continue;
+        }
         let bare = strip_vs16(tok.text);
         if let Some(p) = priority_token(&bare) {
             push(&mut marks, &mut units, AttrKind::Priority, tok.at..tok_end(i), priority_name(p));
@@ -455,7 +490,7 @@ pub fn scan_task_attrs(text: &str) -> Vec<AttrMark> {
             }
             let mut j = i + 1;
             let mut end = tok_end(i);
-            while j < toks.len() && !is_stop(toks[j].text) {
+            while j < toks.len() && !stop_tok(&toks[j]) {
                 parts.push(toks[j].text.to_string());
                 end = tok_end(j);
                 j += 1;
@@ -484,7 +519,7 @@ pub fn scan_task_attrs(text: &str) -> Vec<AttrMark> {
             let mut ids = split_ids(&v);
             let mut last = v;
             // `⛔ a, b`: a trailing comma carries on to the next token
-            while last.ends_with(',') && next < toks.len() && !is_stop(toks[next].text) {
+            while last.ends_with(',') && next < toks.len() && !stop_tok(&toks[next]) {
                 last = toks[next].text.to_string();
                 ids.extend(split_ids(&last));
                 end = tok_end(next);
@@ -686,5 +721,21 @@ mod tests {
         let m = scan_task_attrs("x [dependsOn:: a, b] ^k1");
         assert_eq!((m[0].kind, m[0].value.as_str(), m[0].active), (AttrKind::Depends, "a,b", true));
         assert_eq!(&"x [dependsOn:: a, b] ^k1"[m[0].span.clone()], "[dependsOn:: a, b]");
+    }
+
+    #[test]
+    fn a_capture_stamp_carries_the_trailing_run_through() {
+        let a = parse_task_attrs("写周报 ❗ 🔁 every week 📅 2026-09-15 *(2026-09-10 09:30)*");
+        assert_eq!(a.priority, Priority::High);
+        assert_eq!(a.repeat.as_deref(), Some("every week"));
+        assert_eq!(a.due, d("2026-09-15"));
+        // works with an anchor after the stamp, and with attributes after the stamp too
+        let b = parse_task_attrs("buy milk ❗ *(2026-09-10 09:30)* 📅 2026-09-15 ^t1");
+        assert_eq!(b.priority, Priority::High);
+        assert_eq!(b.due, d("2026-09-15"));
+        // a bare marker before the stamp does not swallow the stamp as a bad value
+        assert_eq!(parse_task_attrs("a ⏳ 2026-09-12 📅 *(2026-09-10 09:30)*").scheduled, d("2026-09-12"));
+        // a plain word after the stamp still ends the run
+        assert!(parse_task_attrs("call 📅 2026-09-15 *(2026-09-10 09:30)* later").due.is_none());
     }
 }

@@ -741,6 +741,11 @@ add("key.", {
 # ---------------------------------------------------------------- quick capture window
 add("capture.", {
     "placeholder": ("What's on your mind…", "想到什么…"),
+    "placeholderTask": ("Add a to-do…", "记一条待办…"),
+    "modeTask": ("Task", "待办"),
+    "modeList": ("List", "列表"),
+    "modeToList": ("Switch to list item ({key})", "切换为普通列表项（{key}）"),
+    "modeToTask": ("Switch to task ({key})", "切换为待办任务（{key}）"),
     "keyEnter": ("files it", "记入"),
     "keyNewline": ("newline", "换行"),
     "keyPick": ("pick a note", "选笔记"),
@@ -2238,6 +2243,9 @@ add("settings.capture.", {
     "pinnedHeading": ("Section (optional)", "小节（可选）"),
     "pinnedHeadingHint": ("A heading's text; without a match, the capture lands at the end.",
                           "标题文字；找不到就记到末尾。"),
+    "asTask": ("File as a task", "默认记为待办任务"),
+    "asTaskHint": ("The capture window and the phone file captures as `- [ ]` tasks; {key} switches one capture to a plain list item.",
+                   "速记窗和手机速记默认记为 `- [ ]` 待办任务；在速记窗里按 {key} 可临时切换为普通列表项。"),
     # The phone inbox (inbox.rs): the pairing card, the paired phones, the last landing
     "phone": ("Phone", "手机"),
     "phoneHint": ("Scan a code once to pair; captures travel through your vemry account and land at the spot chosen above.",

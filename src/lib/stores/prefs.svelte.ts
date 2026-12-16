@@ -54,6 +54,7 @@ class PrefsStore {
    *  Enter lands a capture — read by the capture window at the moment of landing. */
   captureHotkey = $state(CAPTURE_HOTKEY_DEFAULT);
   captureTarget = $state<CaptureTarget>("inbox");
+  captureAsTask = $state(true);
   capturePinnedPath = $state("");
   capturePinnedHeading = $state("");
   /** Which methods the research panel leads with in the open vault: "product", or "" for
@@ -85,6 +86,7 @@ class PrefsStore {
       this.translateTarget = s.translate_target;
       this.captureHotkey = s.capture_hotkey;
       this.captureTarget = s.capture_target;
+      this.captureAsTask = s.capture_as_task;
       this.capturePinnedPath = s.capture_pinned_path;
       this.capturePinnedHeading = s.capture_pinned_heading;
       this.vaultFocus = s.vault_focus;

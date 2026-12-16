@@ -25,11 +25,11 @@ not this.
 ## Inputs
 
 - read_note the inbox whole: inbox.md unless the user attached (@) another note.
-  A capture is a list item ending in a stamp, `- text *(YYYY-MM-DD HH:MM)*`, with
-  its continuation lines (a second line, an image embed) indented under it; the
-  handle read_note shows (^id on the line, or a positional bN) is what you move.
-  Anything else in the note — a heading, a paragraph the user wrote — is not a
-  capture and stays.
+  A capture is a task or list item ending in a stamp, `- [ ] text *(YYYY-MM-DD HH:MM)*`
+  or `- text *(YYYY-MM-DD HH:MM)*`, with its continuation lines (a second line,
+  an image embed) indented under it; the handle read_note shows (^id on the line,
+  or a positional bN) is what you move. Anything else in the note — a heading, a
+  paragraph the user wrote — is not a capture and stays.
 - VEMRY.md's structure and conventions, and list_notes: the homes are the user's
   existing notes and sections, and their names are the vocabulary the captures
   are matched against. search_notes for a capture whose words name a note you
