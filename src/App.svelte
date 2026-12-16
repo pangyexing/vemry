@@ -303,7 +303,10 @@
     waiting.schedule(vault.root);
   });
   $effect(() => {
-    const tick = setInterval(() => waiting.dayTick(vault.root), 60_000);
+    const tick = setInterval(() => {
+      waiting.dayTick(vault.root);
+      account.tick();
+    }, 60_000);
     return () => clearInterval(tick);
   });
   // The hosted account's snapshot (from disk, no network) and its change events

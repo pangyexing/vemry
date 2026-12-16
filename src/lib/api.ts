@@ -435,8 +435,14 @@ export interface AccountStatus {
   me: Me | null;
   fetched_at: string | null;
   freshness: Freshness;
-  /** Hosted requests may go out: signed in, hosted access, and the snapshot not expired. */
+  /** Hosted requests may go out: signed in, within the 7-day offline grace, hosted access is on, and the plan is active or a credit pack remains. */
   hosted_ok: boolean;
+  /** The paid or trial plan in `me` has ended (past `pro_until`, past the trial end date, or hosted access is off on that plan). */
+  plan_expired: boolean;
+  /** `me.quota` still applies right now (hosted access is on, the plan is active, and the quota reset/end date has not passed). */
+  quota_active: boolean;
+  /** The cached snapshot is older than ten minutes or crossed a plan/quota deadline since it was fetched. */
+  needs_refresh: boolean;
 }
 
 export type FeedbackKind = "bug" | "idea" | "question";

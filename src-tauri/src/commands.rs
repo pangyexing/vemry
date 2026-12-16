@@ -2200,7 +2200,7 @@ async fn run_agent_turn(
         if !st.logged_in {
             return Err(crate::i18n::t(crate::i18n::current(), "ipc.hosted.signIn"));
         }
-        if st.freshness != crate::account::Freshness::Fresh {
+        if st.needs_refresh || !st.hosted_ok {
             let _ = crate::account::refresh(app).await;
         }
         let st = crate::account::status(app);

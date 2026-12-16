@@ -69,7 +69,7 @@
   {/if}
   {#if prefs.provider === "hosted" && account.hostedOk && account.me}
     {@const me = account.me}
-    {@const quota = me.quota ? Math.max(0, me.quota.total_fen - me.quota.used_fen) : 0}
+    {@const quota = account.quotaActive && me.quota ? Math.max(0, me.quota.total_fen - me.quota.used_fen) : 0}
     {@const pack = Math.max(0, me.pack_fen)}
     {@const fmt = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 0 })}
     <!-- the credits a hosted call can still draw on: the month's quota first, then the pack; the tooltip splits

@@ -11,8 +11,11 @@
 //!
 //! Freshness is the offline rule: a snapshot fetched within ten minutes is
 //! `fresh`; within seven days it is `stale` and still applies (a machine that
-//! cannot reach the service keeps its Pro); past seven days it is `expired` and
-//! the account counts as free and not hosted until a refresh succeeds. A 401 from
+//! cannot reach the service keeps its Pro while its plan end date holds); past
+//! seven days it is `expired` and the account counts as free and not hosted
+//! until a refresh succeeds. Once `pro_until` or a trial/quota end date passes,
+//! the expired plan and quota stop applying immediately (a remaining credit pack
+//! still keeps hosted access while the server allows it). A 401 from
 //! anywhere — a refresh, a relay call — means the token was revoked: the file is
 //! cleared and the frontend is told to ask for a sign-in.
 //!
@@ -140,16 +143,26 @@ pub enum Freshness {
 }
 
 /// What the frontend sees (mirrored as `AccountStatus` in api.ts): the snapshot,
-/// how old it is, and the derived answer every surface needs.
+/// how old it is, and the derived answers every surface needs.
 #[derive(Clone, Debug, Serialize)]
 pub struct AccountStatus {
     pub logged_in: bool,
     pub me: Option<Me>,
     pub fetched_at: Option<String>,
     pub freshness: Freshness,
-    /// Hosted requests may go out: signed in, the account has hosted access, and
-    /// the snapshot is not expired.
+    /// Hosted requests may go out: signed in, within the 7-day offline grace,
+    /// the account has hosted access, and either the plan is still active or a
+    /// credit pack remains.
     pub hosted_ok: bool,
+    /// The paid or trial plan in `me` has ended (past `pro_until`, past the
+    /// trial's end date, or hosted access is off on that plan).
+    pub plan_expired: bool,
+    /// The snapshot's `me.quota` still applies right now (hosted access is on,
+    /// the plan has not expired, and the quota's reset/end date has not passed).
+    pub quota_active: bool,
+    /// The cached snapshot is due for a refresh: older than ten minutes, or a
+    /// plan/quota deadline in it has passed since it was fetched.
+    pub needs_refresh: bool,
 }
 
 // ---- the file and its in-process copy ----
@@ -211,10 +224,66 @@ pub fn status(app: &AppHandle) -> AccountStatus {
 /// The status of a file at a given moment — the pure half, so the rules have tests.
 fn status_of(f: &AccountFile, now: DateTime<Utc>) -> AccountStatus {
     let logged_in = !f.token.is_empty();
+    let fetched = f.fetched_at.as_deref().and_then(|s| DateTime::parse_from_rfc3339(s).ok()).map(|dt| dt.with_timezone(&Utc));
     let freshness = freshness_at(f.fetched_at.as_deref(), now);
     let me = if logged_in { f.me.clone() } else { None };
-    let hosted_ok = logged_in && freshness != Freshness::Expired && me.as_ref().is_some_and(|m| m.hosted);
-    AccountStatus { logged_in, me, fetched_at: f.fetched_at.clone(), freshness, hosted_ok }
+    let (hosted_ok, plan_expired, quota_active, needs_refresh) = match &me {
+        None => (false, false, false, logged_in && freshness != Freshness::Fresh),
+        Some(m) => {
+            let paid_or_trial = m.trial || m.plan == "pro" || m.plan == "founder";
+            let pro_past = m.pro_until.as_deref().is_some_and(|s| date_passed(s, now));
+            let quota_past = m.quota.as_ref().and_then(|q| q.resets_at.as_deref()).is_some_and(|s| date_passed(s, now));
+            let pro_crossed = m.pro_until.as_deref().is_some_and(|s| deadline_crossed(s, fetched, now));
+            let quota_crossed = m.quota.as_ref().and_then(|q| q.resets_at.as_deref()).is_some_and(|s| deadline_crossed(s, fetched, now));
+            // A paid or trial plan is no longer active once its end date has passed
+            // (a trial may carry its end date on quota.resets_at alone), or when the
+            // server itself reports no hosted access on that plan.
+            let plan_expired = paid_or_trial && (pro_past || (m.trial && quota_past) || !m.hosted);
+            let grace_expired = freshness == Freshness::Expired;
+            // Credit packs never expire, so an expired plan with a positive pack still
+            // keeps hosted access while the server allows it and the snapshot is in grace.
+            let hosted_ok = !grace_expired && m.hosted && (!plan_expired || m.pack_fen > 0);
+            let quota_active = hosted_ok && !plan_expired && m.quota.is_some() && !quota_past;
+            let needs_refresh = freshness != Freshness::Fresh || pro_crossed || quota_crossed;
+            (hosted_ok, plan_expired, quota_active, needs_refresh)
+        }
+    };
+    AccountStatus { logged_in, me, fetched_at: f.fetched_at.clone(), freshness, hosted_ok, plan_expired, quota_active, needs_refresh }
+}
+
+/// Whether a server date (`YYYY-MM-DD` or RFC 3339) has passed at `now`.
+/// A date-only string ("until Dec 1") holds through that UTC calendar day and
+/// is past once the next day begins; an unparseable value is never treated as past.
+fn date_passed(s: &str, now: DateTime<Utc>) -> bool {
+    if let Ok(dt) = DateTime::parse_from_rfc3339(s) {
+        return dt.with_timezone(&Utc) <= now;
+    }
+    if s.len() == 10 {
+        if let Ok(d) = chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d") {
+            return d < now.date_naive();
+        }
+    }
+    false
+}
+
+/// Whether a deadline in the snapshot has passed since the snapshot was fetched:
+/// true when `now` is past `s` and `fetched_at` was not yet past `s` (or missing).
+/// Once a refresh succeeds after the deadline, `fetched_at` is past `s` too, so
+/// an expired historical `pro_until` does not keep forcing refreshes.
+fn deadline_crossed(s: &str, fetched_at: Option<DateTime<Utc>>, now: DateTime<Utc>) -> bool {
+    date_passed(s, now) && fetched_at.is_none_or(|at| !date_passed(s, at))
+}
+
+/// Whether a cached snapshot crossed a plan or quota deadline since it was
+/// fetched — when so, a refresh omits `If-None-Match` so a time-based expiry or
+/// cycle reset always returns a fresh body.
+fn crossed_deadline(f: &AccountFile, now: DateTime<Utc>) -> bool {
+    let Some(m) = f.me.as_ref() else {
+        return false;
+    };
+    let fetched = f.fetched_at.as_deref().and_then(|s| DateTime::parse_from_rfc3339(s).ok()).map(|dt| dt.with_timezone(&Utc));
+    m.pro_until.as_deref().is_some_and(|s| deadline_crossed(s, fetched, now))
+        || m.quota.as_ref().and_then(|q| q.resets_at.as_deref()).is_some_and(|s| deadline_crossed(s, fetched, now))
 }
 
 fn freshness_at(fetched_at: Option<&str>, now: DateTime<Utc>) -> Freshness {
@@ -440,8 +509,10 @@ pub async fn refresh(app: &AppHandle) -> Result<AccountStatus, String> {
         return Err(t(i18n::current(), "ipc.hosted.signIn"));
     }
     let mut req = client().get(format!("{}/v1/me", base())).bearer_auth(&f.token);
-    if let Some(e) = &f.etag {
-        req = req.header(reqwest::header::IF_NONE_MATCH, e);
+    if !crossed_deadline(&f, Utc::now()) {
+        if let Some(e) = &f.etag {
+            req = req.header(reqwest::header::IF_NONE_MATCH, e);
+        }
     }
     let (status_code, headers, text) = send(app, req).await?;
     let mut next = f;
@@ -586,5 +657,153 @@ mod tests {
         assert!(m.hosted && m.quota.is_none() && m.models[0].default && m.models[0].max_tokens.is_none());
         let f: AccountFile = serde_json::from_str("{}").unwrap();
         assert!(f.token.is_empty() && f.me.is_none());
+    }
+
+    #[test]
+    fn date_passed_handles_rfc3339_and_calendar_days() {
+        let now = at("2026-10-13T12:00:00Z");
+        assert!(date_passed("2026-10-13T11:59:59Z", now));
+        assert!(date_passed("2026-10-13T12:00:00Z", now));
+        assert!(!date_passed("2026-10-13T12:00:01Z", now));
+        // Offset timestamps compare by instant
+        assert!(date_passed("2026-10-13T20:00:00+08:00", now));
+        assert!(!date_passed("2026-10-13T20:00:01+08:00", now));
+        // Date-only strings stay valid through that UTC day
+        assert!(date_passed("2026-10-12", now));
+        assert!(!date_passed("2026-10-13", now));
+        assert!(!date_passed("2026-10-14", now));
+        assert!(!date_passed("not a date", now));
+    }
+
+    /// An expired Pro plan with no credit pack loses hosted access and active quota
+    /// even before a manual refresh, while an expired plan with a credit pack keeps
+    /// hosted access for the pack without counting the expired quota.
+    #[test]
+    fn expired_plan_drops_quota_and_hosted_without_pack() {
+        let now = at("2026-12-15T12:00:00Z");
+        // Cached before expiry (2 days ago -> still within 7-day grace)
+        let expired_no_pack = AccountFile {
+            token: "t".into(),
+            me: Some(Me {
+                pro_until: Some("2026-12-14T00:00:00Z".into()),
+                quota: Some(Quota { total_fen: 3000, used_fen: 500, resets_at: Some("2026-12-14T00:00:00Z".into()) }),
+                pack_fen: 0,
+                ..me(true)
+            }),
+            fetched_at: Some("2026-12-13T12:00:00Z".into()),
+            etag: Some("\"e1\"".into()),
+        };
+        let st = status_of(&expired_no_pack, now);
+        assert!(st.plan_expired);
+        assert!(!st.hosted_ok);
+        assert!(!st.quota_active);
+        assert!(st.needs_refresh);
+        assert!(crossed_deadline(&expired_no_pack, now));
+
+        // Same expired Pro, but with a credit pack remaining
+        let expired_with_pack = AccountFile {
+            me: Some(Me {
+                pro_until: Some("2026-12-14T00:00:00Z".into()),
+                quota: Some(Quota { total_fen: 3000, used_fen: 500, resets_at: Some("2026-12-14T00:00:00Z".into()) }),
+                pack_fen: 2000,
+                ..me(true)
+            }),
+            ..expired_no_pack.clone()
+        };
+        let st = status_of(&expired_with_pack, now);
+        assert!(st.plan_expired);
+        assert!(st.hosted_ok);
+        assert!(!st.quota_active);
+
+        // Fresh snapshot returned by the server AFTER expiry (plan still says "pro", hosted=false, quota=None)
+        let refreshed_expired = AccountFile {
+            token: "t".into(),
+            me: Some(Me {
+                plan: "pro".into(),
+                pro_until: Some("2026-12-14T00:00:00Z".into()),
+                hosted: false,
+                quota: None,
+                pack_fen: 0,
+                ..me(false)
+            }),
+            fetched_at: Some("2026-12-15T11:58:00Z".into()),
+            etag: Some("\"e2\"".into()),
+        };
+        let st = status_of(&refreshed_expired, now);
+        assert!(st.plan_expired);
+        assert!(!st.hosted_ok);
+        assert!(!st.quota_active);
+        // Fetched after pro_until already passed: no endless refresh loop
+        assert!(!st.needs_refresh);
+        assert!(!crossed_deadline(&refreshed_expired, now));
+    }
+
+    /// A trial whose end date lives on quota.resets_at alone expires on that date;
+    /// a yearly Pro whose monthly quota reset passed keeps the plan active while
+    /// hiding the outdated cycle's quota and flagging a refresh.
+    #[test]
+    fn trial_end_and_monthly_reset_behave_distinctly() {
+        let now = at("2026-12-15T12:00:00Z");
+        let trial_ended = AccountFile {
+            token: "t".into(),
+            me: Some(Me {
+                plan: "free".into(),
+                trial: true,
+                pro_until: None,
+                hosted: true,
+                quota: Some(Quota { total_fen: 600, used_fen: 100, resets_at: Some("2026-12-14T00:00:00Z".into()) }),
+                pack_fen: 0,
+                ..Default::default()
+            }),
+            fetched_at: Some("2026-12-13T12:00:00Z".into()),
+            etag: None,
+        };
+        let st = status_of(&trial_ended, now);
+        assert!(st.plan_expired && !st.hosted_ok && !st.quota_active && st.needs_refresh);
+
+        // Yearly Pro (pro_until next year) whose monthly quota reset yesterday, fetched 2 min before reset
+        let yearly_reset = AccountFile {
+            token: "t".into(),
+            me: Some(Me {
+                plan: "pro".into(),
+                pro_until: Some("2027-06-01T00:00:00Z".into()),
+                hosted: true,
+                quota: Some(Quota { total_fen: 3000, used_fen: 1200, resets_at: Some("2026-12-15T11:59:00Z".into()) }),
+                pack_fen: 0,
+                ..me(true)
+            }),
+            fetched_at: Some("2026-12-15T11:57:00Z".into()),
+            etag: None,
+        };
+        let st = status_of(&yearly_reset, now);
+        assert!(!st.plan_expired);
+        assert!(st.hosted_ok);
+        assert!(!st.quota_active);
+        assert!(st.needs_refresh);
+        assert!(crossed_deadline(&yearly_reset, now));
+
+        // 7-day grace expired with a future pro_until: hosted and quota pause, plan itself is not past
+        let grace_expired = AccountFile {
+            fetched_at: Some("2026-12-01T12:00:00Z".into()),
+            me: Some(Me {
+                pro_until: Some("2027-06-01T00:00:00Z".into()),
+                quota: Some(Quota { total_fen: 3000, used_fen: 1200, resets_at: Some("2027-01-01T00:00:00Z".into()) }),
+                ..me(true)
+            }),
+            ..yearly_reset
+        };
+        let st = status_of(&grace_expired, now);
+        assert_eq!(st.freshness, Freshness::Expired);
+        assert!(!st.plan_expired && !st.hosted_ok && !st.quota_active && st.needs_refresh);
+
+        // Free account with a credit pack keeps hosted access without a plan
+        let free_pack = AccountFile {
+            token: "t".into(),
+            me: Some(Me { plan: "free".into(), hosted: true, quota: None, pack_fen: 6000, ..Default::default() }),
+            fetched_at: Some("2026-12-15T11:59:00Z".into()),
+            etag: None,
+        };
+        let st = status_of(&free_pack, now);
+        assert!(!st.plan_expired && st.hosted_ok && !st.quota_active && !st.needs_refresh);
     }
 }

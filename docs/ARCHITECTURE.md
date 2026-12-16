@@ -508,8 +508,12 @@ included, changes this list and is a design decision. There is no telemetry.
    only after the user signs in — feedback, below, is the one request that is not. What leaves: at
    sign-in, the e-mail address, the device's name, platform and app version (for the
    account's device list) and the language of the sign-in mail; while signed in, the
-   entitlement snapshot's refresh (`GET /v1/me` with its ETag: before a hosted turn when
-   older than ten minutes, after every hosted turn, and when the account panel asks), a
+   entitlement snapshot's refresh (`GET /v1/me` with its ETag — omitted once a plan or
+   quota deadline has crossed since the last fetch so a time-based expiry always returns a
+   fresh body — run at startup when stale or past a deadline, once when a deadline crosses
+   while the app stays open, when the account panel opens or regains focus after opening
+   the account pages, before a hosted turn when stale or not hosted, after every hosted
+   turn, and when the user clicks Refresh), a
    sign-in link for the account pages (`POST /v1/auth/web-link`) when the user opens one,
    and the phone inbox — a long-poll of `GET /v1/inbox/pull`, each held up to 25 s and
    renewed at once for as long as the app runs, paired phone or not, the acks of items
@@ -1573,9 +1577,14 @@ follows the chat's.
 The account lives in `account.json` (mode 0600, apart from `settings.json` so an exported
 settings file never carries the token). Sign-in is an e-mail address and a 6-digit code.
 **Freshness is the offline rule**: a snapshot within ten minutes is fresh; within seven days
-it is stale and still applies (a machine that cannot reach the service keeps its Pro); past
-that the account counts as free and not hosted until a refresh succeeds. A hosted turn
-refreshes a non-fresh snapshot first and once more when it ends (an unchanged one is a 304).
+it is stale and still applies (a machine that cannot reach the service keeps its Pro while
+its plan end date holds); past that the account counts as free and not hosted until a refresh
+succeeds. A plan whose end date has passed (or whose hosted access is off) no longer displays
+as active Pro or counts its expired monthly/trial quota — even before a refresh succeeds —
+while a remaining credit pack keeps hosted access on. The snapshot refreshes in the background
+at startup when stale or past a deadline, when the account panel opens (and when returning from
+the account pages), once across a deadline while the app stays open, and before/after a hosted
+turn (an unchanged one is a 304).
 **A 401 from any request means the token was revoked**: the file is cleared and the frontend
 told, in one place (`on_unauthorized`). A relay error carries a code, mapped in one place
 (`localize_relay_error`) to the user's wording with an action.

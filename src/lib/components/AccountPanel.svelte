@@ -5,9 +5,10 @@
   // what is left, the credit pack, the subscription) and the actions on them. Purchase and subscription management open vemry.app in the
   // system browser — payment never passes through the app. Everything shown is the
   // account store's snapshot; the store follows Rust's account event.
+  import { onMount } from "svelte";
   import { api } from "$lib/api";
   import { i18n, t } from "$lib/i18n/i18n.svelte";
-  import { account } from "$lib/stores/account.svelte";
+  import { account, datePassed } from "$lib/stores/account.svelte";
   import { toast } from "$lib/stores/toast.svelte";
   import { isImeKeydown } from "$lib/ime";
 
@@ -17,10 +18,15 @@
   let code = $state("");
   let busy = $state(false);
   let error = $state<string | null>(null);
-  let refreshing = $state(false);
+  /** True after an automatic refresh failed while still signed in (shows the offline notice). */
+  let offline = $state(false);
+  /** Set when the user opens vemry.app from this panel so returning focus refreshes once. */
+  let openedPortal = false;
+  let alive = true;
 
   const me = $derived(account.me);
   const status = $derived(account.status);
+  const refreshing = $derived(account.refreshing);
   /** Days since the snapshot, for the offline notice while it is stale. */
   const staleDays = $derived.by(() => {
     const at = status?.fetched_at ? Date.parse(status.fetched_at) : NaN;
@@ -72,6 +78,7 @@
       await api.accountLoginVerify(email.trim(), c);
       step = "email";
       code = "";
+      offline = false;
     } catch (e) {
       error = String(e);
     } finally {
@@ -83,6 +90,9 @@
     busy = true;
     try {
       await api.accountLogout();
+      offline = false;
+      error = null;
+      openedPortal = false;
     } finally {
       busy = false;
     }
@@ -96,21 +106,55 @@
     return account.loggedIn ? String(e) : t("account.sessionRevoked");
   }
 
+  /** Silent background sync + refresh on panel open or portal return: evaluates the
+   *  cached snapshot against the current clock immediately, then fetches `/v1/me` without
+   *  flashing a raw network error when offline (a 401 still explains why sign-in returned). */
+  async function autoRefresh() {
+    if (!account.loggedIn) return;
+    await account.sync();
+    if (!alive || !account.loggedIn) return;
+    const ok = await account.refreshSilent();
+    if (!alive) return;
+    if (ok) {
+      offline = false;
+      error = null;
+    } else if (!account.loggedIn) {
+      error = t("account.sessionRevoked");
+    } else {
+      offline = true;
+    }
+  }
+
+  onMount(() => {
+    if (account.loggedIn) void autoRefresh();
+    const onFocus = () => {
+      if (!account.loggedIn) return;
+      if (openedPortal || account.needsRefresh) {
+        openedPortal = false;
+        void autoRefresh();
+      }
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      alive = false;
+      window.removeEventListener("focus", onFocus);
+    };
+  });
+
   async function refresh() {
-    refreshing = true;
     error = null;
     try {
       await account.refresh();
+      offline = false;
     } catch (e) {
       error = failed(e);
-    } finally {
-      refreshing = false;
     }
   }
 
   /** An account page on vemry.app (`section` is its path under /account), in the system browser: through a
    *  single-use sign-in link so the browser does not ask for the e-mail code again, else the plain page. */
   async function openPortal(section = "") {
+    openedPortal = true;
     const page = section ? `/account/${section}` : "/account";
     let url: string;
     try {
@@ -168,18 +212,38 @@
     {/if}
   {:else if me}
     {@const sub = me.subscription}
-    {@const subscribed = !!sub && sub.status !== "canceled"}
+    {@const graceExpired = status?.freshness === "expired"}
+    {@const planExpired = account.planExpired}
+    {@const activePaid = !planExpired && !graceExpired && (me.trial || me.plan === "pro" || me.plan === "founder")}
+    {@const endDate = me.pro_until || (me.trial ? me.quota?.resets_at : null) || null}
+    {@const endPast = datePassed(endDate)}
+    {@const proUntilPast = datePassed(me.pro_until)}
+    {@const subscribed = !!sub && sub.status !== "canceled" && !planExpired}
     <dl class="kv">
       <dt>{t("account.row.email")}</dt>
       <dd>{me.email}</dd>
       <dt>{t("account.row.plan")}</dt>
       <dd>
-        <span class="badge" class:pro={me.plan === "pro" || me.plan === "founder"}>{planLabel(me.plan, me.trial)}</span>
-        {#if me.pro_until}<span class="muted">{t("account.until", { date: day(me.pro_until) })}</span>{/if}
+        <span class="badge" class:pro={activePaid}>{activePaid ? planLabel(me.plan, me.trial) : t("account.plan.free")}</span>
+        {#if activePaid && me.pro_until}
+          <span class="muted">{t("account.until", { date: day(me.pro_until) })}</span>
+        {:else if !activePaid && endDate && endPast}
+          <span class="muted">
+            {me.trial
+              ? t("account.expiredTrial", { date: day(endDate) })
+              : me.plan === "pro"
+                ? t("account.expiredPro", { date: day(endDate) })
+                : me.plan === "founder"
+                  ? t("account.expiredFounder", { date: day(endDate) })
+                  : t("account.expiredOn", { date: day(endDate) })}
+          </span>
+        {/if}
       </dd>
       <dt>{t("account.row.hosted")}</dt>
-      <dd class:muted={!me.hosted}>{me.hosted ? t("account.hostedOn") : t("account.hostedOff")}</dd>
-      {#if me.quota}
+      <dd class:muted={!account.hostedOk}>
+        {account.hostedOk ? t("account.hostedOn") : graceExpired && me.hosted && !planExpired ? t("account.hostedPaused") : t("account.hostedOff")}
+      </dd>
+      {#if account.quotaActive && me.quota}
         {@const left = Math.max(0, me.quota.total_fen - me.quota.used_fen)}
         {@const share = me.quota.total_fen > 0 ? Math.min(100, Math.round((left * 100) / me.quota.total_fen)) : 0}
         <dt>{t(me.trial ? "account.row.quotaTrial" : "account.row.quota")}</dt>
@@ -199,21 +263,27 @@
           {#if sub.status === "past_due"}
             <span class="warn">{t("account.subscriptionPastDue")}</span>
           {:else if sub.cancel_at_period_end || sub.status === "canceling" || sub.status === "canceled"}
-            <span>{t("account.subscriptionCancelled", { date: day(me.pro_until) })}</span>
-          {:else}
+            <span>
+              {me.pro_until
+                ? t(proUntilPast ? "account.subscriptionEnded" : "account.subscriptionCancelled", { date: day(me.pro_until) })
+                : t("account.subscriptionCancelledPlain")}
+            </span>
+          {:else if sub.next_charge_at && !datePassed(sub.next_charge_at)}
             <span>{t("account.subscriptionOn", { date: day(sub.next_charge_at), price: sub.price ? ` · ${sub.price}` : "" })}</span>
           {/if}
           <button class="btn small" onclick={() => void openPortal("subscription")}>{t("account.manageSubscription")}</button>
         </dd>
       {/if}
     </dl>
-    {#if me.peak && me.hosted}
+    {#if me.peak && account.hostedOk}
       <small>{t("account.peak")}</small>
     {/if}
-    {#if status?.freshness === "expired"}
+    {#if graceExpired}
       <small class="err">{t("account.expired")}</small>
     {:else if status?.freshness === "stale" && staleDays >= 1}
       <small class="warn">{t("account.offlineStale", { days: staleDays })}</small>
+    {:else if offline}
+      <small class="warn">{t("account.offlineToday")}</small>
     {/if}
     <div class="row actions">
       <!-- With a subscription running the account page offers only the pack -->

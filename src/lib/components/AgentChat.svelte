@@ -750,7 +750,7 @@
     if (prefs.provider !== "hosted" || !account.hostedOk || skillHead(agent.draft) !== "study") return "";
     const me = account.me;
     if (!me) return "";
-    const have = Math.max(0, me.quota ? me.quota.total_fen - me.quota.used_fen : 0) + me.pack_fen;
+    const have = Math.max(0, account.quotaActive && me.quota ? me.quota.total_fen - me.quota.used_fen : 0) + me.pack_fen;
     const need = me.estimates.study_fen * (me.peak ? 2 : 1);
     if (need <= 0 || have >= need) return "";
     const count = new Intl.NumberFormat(i18n.locale, { maximumFractionDigits: 0 });
